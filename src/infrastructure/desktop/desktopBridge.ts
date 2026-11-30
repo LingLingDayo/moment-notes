@@ -1,4 +1,9 @@
 import type { DesktopWindowSettings, TriggerRegistrationResult } from '../../domain/desktop/DesktopSettings';
+import type {
+  CaptureNextAppResult,
+  PickAppFilesResult,
+  RunningAppInfo
+} from '../../domain/desktop/ExcludedApp';
 import type { DesktopApi, SaveTextFileOptions, SaveTextFileResult } from './DesktopApi';
 
 const getApi = (): DesktopApi | undefined => (typeof window === 'undefined' ? undefined : window.desktop);
@@ -44,6 +49,55 @@ export const desktopBridge = {
     } catch (error) {
       console.error('保存文件失败:', error);
       return 'failed';
+    }
+  },
+
+  async listRunningApps(): Promise<RunningAppInfo[]> {
+    const api = getApi();
+    if (!api) return [];
+    try {
+      return await api.listRunningApps();
+    } catch (error) {
+      console.error('获取运行中应用列表失败:', error);
+      return [];
+    }
+  },
+
+  async pickAppFiles(): Promise<PickAppFilesResult> {
+    const api = getApi();
+    if (!api) {
+      return { status: 'failed', apps: [], message: '当前不是桌面应用形态' };
+    }
+    try {
+      return await api.pickAppFiles();
+    } catch (error) {
+      return { status: 'failed', apps: [], message: toErrorMessage(error) };
+    }
+  },
+
+  async captureNextForegroundApp(): Promise<CaptureNextAppResult> {
+    const api = getApi();
+    if (!api) {
+      return { status: 'unsupported', message: '当前不是桌面应用形态' };
+    }
+    try {
+      return await api.captureNextForegroundApp();
+    } catch (error) {
+      return { status: 'failed', message: toErrorMessage(error) };
+    }
+  },
+
+  cancelCaptureForegroundApp(): void {
+    getApi()?.cancelCaptureForegroundApp();
+  },
+
+  async getAppIcons(executablePaths: readonly string[]): Promise<Record<string, string>> {
+    const api = getApi();
+    if (!api || executablePaths.length === 0) return {};
+    try {
+      return await api.getAppIcons([...executablePaths]);
+    } catch {
+      return {};
     }
   }
 };

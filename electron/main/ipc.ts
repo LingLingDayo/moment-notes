@@ -10,15 +10,20 @@ import {
   type WebContents
 } from 'electron';
 import type { TriggerRegistrationResult } from '../../src/domain/desktop/DesktopSettings';
+import { parseExcludedApps } from '../../src/domain/desktop/ExcludedApp';
 import { parseGlobalTrigger, validateGlobalTrigger } from '../../src/domain/desktop/triggerValidation';
 import type { SaveTextFileOptions, SaveTextFileResult } from '../../src/infrastructure/desktop/DesktopApi';
 import { DESKTOP_CHANNELS } from '../shared/channels';
+import type { ForegroundAppService } from './foreground/ForegroundAppService';
+import type { TriggerExclusionController } from './foreground/TriggerExclusionController';
 import type { MainWindowController } from './mainWindow';
 import type { TriggerService } from './trigger/TriggerService';
 
 export interface IpcDependencies {
   mainWindow: MainWindowController;
   triggers: TriggerService;
+  foregroundApps: ForegroundAppService;
+  exclusionController: TriggerExclusionController;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -36,7 +41,12 @@ const parseSaveOptions = (value: unknown): SaveTextFileOptions | undefined => {
   return { content, filename, filterName, extensions };
 };
 
-export const registerIpc = ({ mainWindow, triggers }: IpcDependencies): void => {
+export const registerIpc = ({
+  mainWindow,
+  triggers,
+  foregroundApps,
+  exclusionController
+}: IpcDependencies): void => {
   /** 窗口行为只接受主窗口的指令，独立便签窗口不参与 */
   const isFromMainWindow = (sender: WebContents): boolean =>
     mainWindow.getWindow()?.webContents === sender;
@@ -54,7 +64,41 @@ export const registerIpc = ({ mainWindow, triggers }: IpcDependencies): void => 
     const problem = validateGlobalTrigger(trigger);
     if (problem) return { ok: false, backend: 'none', message: problem };
 
+    const excludedApps = parseExcludedApps(settings.excludedApps) ?? [];
+    exclusionController.update({ triggerEnabled: trigger.enabled, excludedApps });
+
     return triggers.apply(trigger);
+  });
+
+  ipcMain.handle(DESKTOP_CHANNELS.listRunningApps, async event => {
+    if (!isFromMainWindow(event.sender)) return [];
+    return foregroundApps.listRunningApps();
+  });
+
+  ipcMain.handle(DESKTOP_CHANNELS.pickAppFiles, async event => {
+    if (!isFromMainWindow(event.sender)) {
+      return { status: 'failed', apps: [], message: '只有主窗口可以执行此操作' };
+    }
+    return foregroundApps.pickAppFiles(mainWindow.getWindow(), () => {
+      mainWindow.suspendAutoHideUntilFocus();
+    });
+  });
+
+  ipcMain.handle(DESKTOP_CHANNELS.captureNextForegroundApp, async event => {
+    if (!isFromMainWindow(event.sender)) {
+      return { status: 'failed', message: '只有主窗口可以执行此操作' };
+    }
+    return foregroundApps.captureNextForegroundApp(() => mainWindow.show());
+  });
+
+  ipcMain.on(DESKTOP_CHANNELS.cancelCaptureForegroundApp, event => {
+    if (isFromMainWindow(event.sender)) foregroundApps.cancelCaptureForegroundApp();
+  });
+
+  ipcMain.handle(DESKTOP_CHANNELS.getAppIcons, async (event, rawPaths: unknown) => {
+    if (!isFromMainWindow(event.sender) || !Array.isArray(rawPaths)) return {};
+    const paths = rawPaths.filter((item): item is string => typeof item === 'string');
+    return foregroundApps.getAppIcons(paths);
   });
 
   ipcMain.on(DESKTOP_CHANNELS.setTriggerPaused, (event, paused: unknown) => {

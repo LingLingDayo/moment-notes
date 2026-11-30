@@ -9,17 +9,23 @@ import type { TriggerBackendInstance, TriggerHandler } from './types';
 
 const toErrorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
+export type TriggerPauseReason = 'recording' | 'excluded-app';
+
 /**
  * 全局触发器的注册与切换。
  * "键盘 + 按下"优先用系统快捷键；涉及鼠标、长按、双击时改用全局钩子。
  */
 export class TriggerService {
   private backend: TriggerBackendInstance | null = null;
-  private paused = false;
+  private readonly pauseReasons = new Set<TriggerPauseReason>();
   /** 串行执行，避免连续修改设置时新旧注册互相抢占同一组按键 */
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly onTrigger: TriggerHandler) {}
+
+  private isPaused(): boolean {
+    return this.pauseReasons.size > 0;
+  }
 
   apply(trigger: GlobalTrigger): Promise<TriggerRegistrationResult> {
     const run = this.queue.then(() => this.replaceBackend(trigger));
@@ -27,9 +33,22 @@ export class TriggerService {
     return run;
   }
 
+  /** 按原因设置暂停状态，避免录制快捷键与屏蔽应用之间互相覆盖 */
+  setPauseReason(reason: TriggerPauseReason, paused: boolean): void {
+    const wasPaused = this.isPaused();
+    if (paused) {
+      this.pauseReasons.add(reason);
+    } else {
+      this.pauseReasons.delete(reason);
+    }
+    const nextPaused = this.isPaused();
+    if (wasPaused !== nextPaused) {
+      this.backend?.setPaused(nextPaused);
+    }
+  }
+
   setPaused(paused: boolean): void {
-    this.paused = paused;
-    this.backend?.setPaused(paused);
+    this.setPauseReason('recording', paused);
   }
 
   dispose(): void {
@@ -47,7 +66,7 @@ export class TriggerService {
       if (!trigger.enabled) return { ok: true, backend: 'none' };
 
       const next = await this.createBackend(trigger);
-      next.setPaused(this.paused);
+      next.setPaused(this.isPaused());
       this.backend = next;
       return { ok: true, backend: next.kind };
     } catch (error) {

@@ -1,5 +1,7 @@
 import path from 'node:path';
 import { app, globalShortcut, Menu, type Tray } from 'electron';
+import { ForegroundAppService } from './foreground/ForegroundAppService';
+import { TriggerExclusionController } from './foreground/TriggerExclusionController';
 import { registerIpc } from './ipc';
 import { MainWindowController } from './mainWindow';
 import { createTray } from './tray';
@@ -29,7 +31,17 @@ const mainWindow = new MainWindowController({
   devUrl,
   indexHtmlPath: path.join(rendererDir, 'index.html')
 });
-const triggers = new TriggerService(gestureStartedAt => mainWindow.toggle(gestureStartedAt));
+const foregroundApps = new ForegroundAppService();
+let exclusionController: TriggerExclusionController;
+const triggers = new TriggerService(gestureStartedAt => {
+  if (exclusionController.isCurrentlyExcluded()) return;
+  mainWindow.toggle(gestureStartedAt);
+});
+exclusionController = new TriggerExclusionController({
+  foregroundApps,
+  triggers,
+  selfPid: process.pid
+});
 
 // 托盘对象必须有长期引用，否则被回收后图标会消失
 let tray: Tray | null = null;
@@ -41,7 +53,9 @@ const bootstrap = async () => {
   app.on('activate', () => mainWindow.show());
   app.on('before-quit', () => mainWindow.prepareQuit());
   app.on('will-quit', () => {
-    // 全局钩子不停掉的话进程无法正常退出
+    // 全局钩子与前台监听子进程不停掉的话进程无法正常退出
+    exclusionController.dispose();
+    foregroundApps.dispose();
     triggers.dispose();
     globalShortcut.unregisterAll();
     tray?.destroy();
@@ -55,7 +69,7 @@ const bootstrap = async () => {
     Menu.setApplicationMenu(null);
   }
 
-  registerIpc({ mainWindow, triggers });
+  registerIpc({ mainWindow, triggers, foregroundApps, exclusionController });
   mainWindow.create();
   tray = createTray({
     iconPath,

@@ -11,7 +11,12 @@ const api: DesktopApi = {
   applyWindowSettings: settings => ipcRenderer.invoke(DESKTOP_CHANNELS.applySettings, settings),
   setTriggerPaused: paused => ipcRenderer.send(DESKTOP_CHANNELS.setTriggerPaused, paused),
   suspendAutoHideUntilFocus: () => ipcRenderer.send(DESKTOP_CHANNELS.suspendAutoHide),
-  saveTextFile: options => ipcRenderer.sendSync(DESKTOP_CHANNELS.saveTextFile, options)
+  saveTextFile: options => ipcRenderer.sendSync(DESKTOP_CHANNELS.saveTextFile, options),
+  listRunningApps: () => ipcRenderer.invoke(DESKTOP_CHANNELS.listRunningApps),
+  pickAppFiles: () => ipcRenderer.invoke(DESKTOP_CHANNELS.pickAppFiles),
+  captureNextForegroundApp: () => ipcRenderer.invoke(DESKTOP_CHANNELS.captureNextForegroundApp),
+  cancelCaptureForegroundApp: () => ipcRenderer.send(DESKTOP_CHANNELS.cancelCaptureForegroundApp),
+  getAppIcons: executablePaths => ipcRenderer.invoke(DESKTOP_CHANNELS.getAppIcons, executablePaths)
 };
 
 contextBridge.exposeInMainWorld('desktop', api);

@@ -1,4 +1,9 @@
 import type { DesktopWindowSettings, TriggerRegistrationResult } from '../../domain/desktop/DesktopSettings';
+import type {
+  CaptureNextAppResult,
+  PickAppFilesResult,
+  RunningAppInfo
+} from '../../domain/desktop/ExcludedApp';
 
 export interface SaveTextFileOptions {
   content: string;
@@ -26,4 +31,14 @@ export interface DesktopApi {
   suspendAutoHideUntilFocus(): void;
   /** 弹出保存对话框并写入文本文件（对话框与写盘都在主进程完成） */
   saveTextFile(options: SaveTextFileOptions): SaveTextFileResult;
+  /** 获取当前正在运行且有可见窗口的应用列表 */
+  listRunningApps(): Promise<RunningAppInfo[]>;
+  /** 弹出文件选择框挑选可执行程序（.exe）或快捷方式（.lnk） */
+  pickAppFiles(): Promise<PickAppFilesResult>;
+  /** 监听下一次切换到其他应用窗口，用于不了解进程名的用户直接切窗口识别 */
+  captureNextForegroundApp(): Promise<CaptureNextAppResult>;
+  /** 取消正在进行的切窗口识别 */
+  cancelCaptureForegroundApp(): void;
+  /** 按可执行文件路径批量读取应用图标（Data URL） */
+  getAppIcons(executablePaths: string[]): Promise<Record<string, string>>;
 }

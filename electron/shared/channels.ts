@@ -7,5 +7,15 @@ export const DESKTOP_CHANNELS = {
   /** send：在窗口重新获得焦点前挂起失焦隐藏 */
   suspendAutoHide: 'desktop:suspend-auto-hide',
   /** sendSync：弹出保存对话框并写入文本文件 */
-  saveTextFile: 'desktop:save-text-file'
+  saveTextFile: 'desktop:save-text-file',
+  /** invoke：列出当前运行且带可见窗口的应用 */
+  listRunningApps: 'desktop:list-running-apps',
+  /** invoke：选择程序（.exe）或快捷方式（.lnk） */
+  pickAppFiles: 'desktop:pick-app-files',
+  /** invoke：捕获下一次切换的前台应用 */
+  captureNextForegroundApp: 'desktop:capture-next-foreground-app',
+  /** send：取消正在进行的切窗口捕获 */
+  cancelCaptureForegroundApp: 'desktop:cancel-capture-foreground-app',
+  /** invoke：批量读取可执行文件图标 */
+  getAppIcons: 'desktop:get-app-icons'
 } as const;
