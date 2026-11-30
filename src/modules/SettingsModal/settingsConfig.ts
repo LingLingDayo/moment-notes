@@ -4,11 +4,16 @@ import {
   DOUBLE_CLICK_NOTE_ACTIONS,
   DOUBLE_CLICK_NOTE_ACTION_SETTING
 } from '../../domain/noteInteractions/DoubleClickNoteActionRegistry';
-import { GLOBAL_TRIGGER_SETTING, HIDE_ON_BLUR_SETTING } from '../../domain/desktop/DesktopSettings';
+import {
+  EXCLUDED_APPS_SETTING,
+  GLOBAL_TRIGGER_SETTING,
+  HIDE_ON_BLUR_SETTING
+} from '../../domain/desktop/DesktopSettings';
 import { isSettingAvailableOn, type SettingPlatform } from '../../domain/settings/SettingDefinition';
 import { getRuntimePlatform } from '../../infrastructure/platform/platform';
 import DataPanel from './DataPanel.vue';
 import AboutPanel from './AboutPanel.vue';
+import ExcludedAppsSetting from './ExcludedAppsSetting/ExcludedAppsSetting.vue';
 import GlobalTriggerSetting from './GlobalTriggerSetting/GlobalTriggerSetting.vue';
 
 /** 设置项是否在当前运行形态下可用，完全由领域层设置定义里的 platforms 决定 */
@@ -449,6 +454,14 @@ export const SETTINGS_SCHEMA: SettingGroup[] = [
         desc: '在任何程序里按下它，都能立刻显示或收起便签窗口。除了键盘组合键，也可以用鼠标按键（含侧键），并支持长按和双击。',
         component: markRaw(GlobalTriggerSetting),
         visible: availableOnCurrentPlatform(GLOBAL_TRIGGER_SETTING)
+      },
+      {
+        key: EXCLUDED_APPS_SETTING.key,
+        label: '屏蔽应用名单',
+        type: 'component',
+        desc: '当以下软件或游戏处于最前方时，将自动暂停全局唤起快捷键，避免与软件或游戏自带按键冲突。',
+        component: markRaw(ExcludedAppsSetting),
+        visible: availableOnCurrentPlatform(EXCLUDED_APPS_SETTING)
       },
       {
         key: HIDE_ON_BLUR_SETTING.key,
