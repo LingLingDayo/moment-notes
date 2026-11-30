@@ -10,9 +10,18 @@ import {
   GridColumns
 } from './SettingDefinition';
 import { DOUBLE_CLICK_NOTE_ACTION_SETTING } from '../noteInteractions/DoubleClickNoteActionRegistry';
-import { GLOBAL_TRIGGER_SETTING, HIDE_ON_BLUR_SETTING } from '../desktop/DesktopSettings';
+import {
+  EXCLUDED_APPS_SETTING,
+  GLOBAL_TRIGGER_SETTING,
+  HIDE_ON_BLUR_SETTING
+} from '../desktop/DesktopSettings';
 
-export { DOUBLE_CLICK_NOTE_ACTION_SETTING, GLOBAL_TRIGGER_SETTING, HIDE_ON_BLUR_SETTING };
+export {
+  DOUBLE_CLICK_NOTE_ACTION_SETTING,
+  EXCLUDED_APPS_SETTING,
+  GLOBAL_TRIGGER_SETTING,
+  HIDE_ON_BLUR_SETTING
+};
 export * from './SettingDefinition';
 
 export const THEME_SETTING: SettingDefinition<'theme', 'dark' | 'light'> = {
@@ -196,7 +205,8 @@ export const APP_SETTING_DEFINITIONS = [
   SORT_ORDER_SETTING,
   COLLAPSED_CATEGORIES_SETTING,
   GLOBAL_TRIGGER_SETTING,
-  HIDE_ON_BLUR_SETTING
+  HIDE_ON_BLUR_SETTING,
+  EXCLUDED_APPS_SETTING
 ] as const;
 
 export const APP_SETTINGS_MAP = new Map<string, SettingDefinition<string, any>>(

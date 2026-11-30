@@ -1,4 +1,5 @@
 import { booleanSettingCodec, type SettingDefinition } from '../settings/SettingDefinition';
+import { parseExcludedApps, type ExcludedAppRule } from './ExcludedApp';
 import { DEFAULT_GLOBAL_TRIGGER, type GlobalTrigger } from './GlobalTrigger';
 import { parseGlobalTrigger, validateGlobalTrigger, type TriggerBackend } from './triggerValidation';
 
@@ -42,10 +43,22 @@ export const HIDE_ON_BLUR_SETTING = {
   codec: booleanSettingCodec
 } satisfies SettingDefinition<'hideOnBlur', boolean>;
 
+export const EXCLUDED_APPS_SETTING = {
+  key: 'excludedApps',
+  storageKey: 'sticky_notes_excluded_apps',
+  defaultValue: [] as ExcludedAppRule[],
+  platforms: DESKTOP_PLATFORMS,
+  codec: {
+    decode: parseExcludedApps,
+    encode: (value: ExcludedAppRule[]) => JSON.stringify(value)
+  }
+} satisfies SettingDefinition<'excludedApps', ExcludedAppRule[]>;
+
 /** 渲染进程推送给主进程的窗口行为设置 */
 export interface DesktopWindowSettings {
   globalTrigger: GlobalTrigger;
   hideOnBlur: boolean;
+  excludedApps: ExcludedAppRule[];
 }
 
 /** 主进程注册触发器后的结果，用于在设置界面反馈是否真正生效 */

@@ -1,3 +1,4 @@
+import type { ExcludedAppRule } from '../domain/desktop/ExcludedApp';
 import type { GlobalTrigger } from '../domain/desktop/GlobalTrigger';
 import type { DoubleClickNoteAction } from '../domain/noteInteractions/DoubleClickNoteActionRegistry';
 
@@ -82,6 +83,8 @@ export interface AppSettings {
   globalTrigger?: GlobalTrigger;
   /** 仅桌面应用（Electron）形态下导出和应用 */
   hideOnBlur?: boolean;
+  /** 仅桌面应用（Electron）形态下导出和应用 */
+  excludedApps?: ExcludedAppRule[];
 }
 
 export interface BackupData {
