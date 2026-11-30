@@ -3,10 +3,16 @@ import { Palette, Check } from '@lucide/vue';
 import { COLOR_PRESETS } from '@stores/stickyNotes';
 import BasePopover from '@components/BasePopover.vue';
 
-defineProps<{
-  isOpen: boolean;
-  currentColor: string;
-}>();
+withDefaults(
+  defineProps<{
+    isOpen: boolean;
+    currentColor: string;
+    align?: 'left' | 'right';
+  }>(),
+  {
+    align: 'right'
+  }
+);
 
 const emit = defineEmits<{
   (e: 'update:isOpen', value: boolean): void;
@@ -19,6 +25,7 @@ const emit = defineEmits<{
   <BasePopover
     :is-open="isOpen"
     width="auto"
+    :align="align"
     @close="emit('update:isOpen', false)"
   >
     <template #trigger>

@@ -2,11 +2,17 @@
 import { FolderInput } from '@lucide/vue';
 import BasePopover from '@components/BasePopover.vue';
 
-defineProps<{
-  isOpen: boolean;
-  currentCategoryId: string;
-  categories: any[];
-}>();
+withDefaults(
+  defineProps<{
+    isOpen: boolean;
+    currentCategoryId: string;
+    categories: any[];
+    align?: 'left' | 'right';
+  }>(),
+  {
+    align: 'right'
+  }
+);
 
 const emit = defineEmits<{
   (e: 'update:isOpen', value: boolean): void;
@@ -20,6 +26,7 @@ const emit = defineEmits<{
     :is-open="isOpen"
     title="移动至分类"
     width="130px"
+    :align="align"
     @close="emit('update:isOpen', false)"
   >
     <template #trigger>

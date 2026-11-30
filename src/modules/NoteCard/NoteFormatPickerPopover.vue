@@ -3,10 +3,17 @@ import { FileText, FileCode } from '@lucide/vue';
 import { NoteType } from '@type';
 import BasePopover from '@components/BasePopover.vue';
 
-defineProps<{
-  isOpen: boolean;
-  noteType?: NoteType;
-}>();
+withDefaults(
+  defineProps<{
+    isOpen: boolean;
+    noteType?: NoteType;
+    align?: 'left' | 'right';
+  }>(),
+  {
+    noteType: 'text',
+    align: 'right'
+  }
+);
 
 const emit = defineEmits<{
   (e: 'update:isOpen', value: boolean): void;
@@ -20,6 +27,7 @@ const emit = defineEmits<{
     :is-open="isOpen"
     title="显示格式"
     width="120px"
+    :align="align"
     @close="emit('update:isOpen', false)"
   >
     <template #trigger>

@@ -290,7 +290,8 @@
       overflow: hidden !important;
       gap: 6px !important;
 
-      &.has-active-popover {
+      &.has-active-popover,
+      &.is-editing-actions {
         overflow: visible !important;
       }
     }

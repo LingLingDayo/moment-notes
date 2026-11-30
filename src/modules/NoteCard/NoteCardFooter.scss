@@ -1,0 +1,167 @@
+@use '@styles/variables' as *;
+
+.edit-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  gap: 8px;
+  padding-top: 8px;
+  margin-top: 4px;
+
+  .edit-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .edit-btn {
+    padding: 4px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: all $transition-fast;
+
+    &.cancel {
+      background: var(--input-border);
+      color: var(--text-secondary);
+
+      &:hover {
+        background: var(--item-hover-bg);
+        color: var(--text-primary);
+      }
+    }
+
+    &.save {
+      background: var(--accent-color);
+      color: #fff;
+
+      &:hover {
+        opacity: 0.9;
+        transform: translateY(-1px);
+      }
+    }
+  }
+}
+
+.card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  min-height: 20px;
+  padding-top: 2px;
+  margin-top: 2px;
+  z-index: 20;
+
+  &.has-active-popover {
+    z-index: 21;
+  }
+}
+
+.card-meta-info {
+  font-size: 11px;
+  color: var(--card-footer-text);
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+  user-select: none;
+  pointer-events: auto;
+  line-height: 20px;
+  min-width: 0;
+  transition: opacity $transition-fast;
+}
+
+.card-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0;
+  max-width: 0;
+  transform: translateX(10px);
+  pointer-events: none;
+  overflow: hidden;
+  transition:
+    opacity $transition-fast,
+    transform $transition-fast,
+    max-width 0s 0.2s;
+
+  &.is-deleted-actions {
+    opacity: 0.85;
+    max-width: 160px;
+    transform: none;
+    pointer-events: auto;
+    overflow: hidden;
+    transition: opacity $transition-fast;
+
+    &:hover {
+      opacity: 1;
+    }
+  }
+
+  &.is-editing-actions {
+    opacity: 0.85;
+    max-width: none;
+    transform: none;
+    pointer-events: auto;
+    overflow: visible;
+    transition: opacity $transition-fast;
+
+    &:hover,
+    &.has-active-popover {
+      opacity: 1;
+      z-index: auto;
+    }
+  }
+
+  &.has-active-popover {
+    opacity: 1;
+    max-width: 160px;
+    transform: none;
+    pointer-events: auto;
+    overflow: visible;
+    z-index: 21;
+    transition:
+      opacity $transition-fast,
+      transform $transition-fast,
+      max-width 0s;
+  }
+}
+
+.action-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color $transition-fast,
+    color $transition-fast,
+    transform $transition-fast;
+
+  &:hover {
+    background: var(--card-btn-hover-bg);
+    color: var(--card-btn-hover-color);
+  }
+
+  &.delete:hover {
+    background: var(--danger-hover-bg);
+    color: var(--danger-color);
+  }
+
+  .action-icon {
+    width: 12px;
+    height: 12px;
+  }
+}

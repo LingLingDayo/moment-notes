@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { resolveFooterToolbarState } from './noteCardFooterToolbar';
 
 describe('NoteCardFooter 架构拆分与质量规范单测', () => {
   it('NoteCardFooter.vue 行数必须严格在 600 行以内，远离红线', async () => {
@@ -43,5 +44,106 @@ describe('NoteCardFooter 架构拆分与质量规范单测', () => {
       expect(hasNativeTitle).toBe(false);
       expect(source).toContain('data-tooltip=');
     }
+  });
+
+  it('resolveFooterToolbarState 在默认态与编辑态正确计算工具栏显隐与浮层对齐方向', () => {
+    expect(
+      resolveFooterToolbarState({
+        isEditing: false,
+        isDeleted: false,
+        currentCategoryId: 'all'
+      })
+    ).toEqual({
+      popoverAlign: 'right',
+      showCategoryBadge: true,
+      showColorPicker: true,
+      showCategoryPicker: true,
+      showFormatPicker: true,
+      showCopy: true,
+      showDelete: true
+    });
+
+    expect(
+      resolveFooterToolbarState({
+        isEditing: false,
+        isDeleted: false,
+        currentCategoryId: 'recent'
+      }).showCategoryBadge
+    ).toBe(true);
+
+    expect(
+      resolveFooterToolbarState({
+        isEditing: false,
+        isDeleted: false,
+        currentCategoryId: 'work'
+      })
+    ).toEqual({
+      popoverAlign: 'right',
+      showCategoryBadge: false,
+      showColorPicker: true,
+      showCategoryPicker: true,
+      showFormatPicker: true,
+      showCopy: true,
+      showDelete: true
+    });
+
+    for (const categoryId of ['all', 'recent', 'work']) {
+      expect(
+        resolveFooterToolbarState({
+          isEditing: true,
+          isDeleted: false,
+          currentCategoryId: categoryId
+        })
+      ).toEqual({
+        popoverAlign: 'left',
+        showCategoryBadge: false,
+        showColorPicker: true,
+        showCategoryPicker: true,
+        showFormatPicker: true,
+        showCopy: false,
+        showDelete: false
+      });
+    }
+
+    expect(
+      resolveFooterToolbarState({
+        isEditing: false,
+        isDeleted: true,
+        currentCategoryId: 'trash'
+      })
+    ).toEqual({
+      popoverAlign: 'right',
+      showCategoryBadge: false,
+      showColorPicker: false,
+      showCategoryPicker: false,
+      showFormatPicker: false,
+      showCopy: true,
+      showDelete: true
+    });
+  });
+
+  it('NoteCardFooter、Popover 子组件与 NoteCard 正确接入编辑态左下角工具栏接线', async () => {
+    const footerSource = await readFile(path.resolve('src/modules/NoteCard/NoteCardFooter.vue'), 'utf8');
+    expect(footerSource).toContain('resolveFooterToolbarState');
+    expect(footerSource).toContain(':align="toolbarState.popoverAlign"');
+
+    const actionsIndex = footerSource.indexOf('class="card-actions"');
+    const editActionsIndex = footerSource.indexOf('class="edit-actions"');
+    expect(actionsIndex).toBeGreaterThan(-1);
+    expect(editActionsIndex).toBeGreaterThan(actionsIndex);
+
+    const popovers = [
+      'NoteColorPickerPopover.vue',
+      'NoteCategoryPickerPopover.vue',
+      'NoteFormatPickerPopover.vue'
+    ];
+    for (const name of popovers) {
+      const source = await readFile(path.resolve('src/modules/NoteCard', name), 'utf8');
+      expect(source).toContain("align?: 'left' | 'right'");
+      expect(source).toContain(':align="align"');
+    }
+
+    const noteCardSource = await readFile(path.resolve('src/modules/NoteCard/NoteCard.vue'), 'utf8');
+    expect(noteCardSource).toContain('closePopoversIfOpen()');
   });
 });

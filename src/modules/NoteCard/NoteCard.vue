@@ -334,7 +334,7 @@ const handleEditingKeydown = (e: KeyboardEvent) => {
   } else if (matched.id === 'cancelEdit') {
     e.preventDefault();
     e.stopPropagation();
-    if (!tagEditorRef.value?.closeDropdownIfOpen()) {
+    if (!footerRef.value?.closePopoversIfOpen() && !tagEditorRef.value?.closeDropdownIfOpen()) {
       cancelEdit();
     }
   }
