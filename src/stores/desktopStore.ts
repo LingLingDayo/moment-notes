@@ -1,10 +1,17 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import {
+  EXCLUDED_APPS_SETTING,
   GLOBAL_TRIGGER_SETTING,
   HIDE_ON_BLUR_SETTING,
   type TriggerRegistrationResult
 } from '../domain/desktop/DesktopSettings';
+import {
+  cloneExcludedApps,
+  mergeExcludedApps,
+  removeExcludedApp as removeExcludedAppFromList,
+  type ExcludedAppRule
+} from '../domain/desktop/ExcludedApp';
 import { cloneGlobalTrigger, type GlobalTrigger } from '../domain/desktop/GlobalTrigger';
 import { decodeSettingValue } from '../domain/settings/SettingDefinition';
 import { desktopBridge } from '../infrastructure/desktop/desktopBridge';
@@ -18,6 +25,7 @@ import { settingRepository } from '../infrastructure/storage/SettingRepository';
 export const useDesktopStore = defineStore('desktopStore', () => {
   const globalTrigger = ref<GlobalTrigger>(cloneGlobalTrigger(GLOBAL_TRIGGER_SETTING.defaultValue));
   const hideOnBlur = ref<boolean>(HIDE_ON_BLUR_SETTING.defaultValue);
+  const excludedApps = ref<ExcludedAppRule[]>(cloneExcludedApps(EXCLUDED_APPS_SETTING.defaultValue));
   /** 主进程最近一次注册快捷键的结果；尚未同步过时为 null */
   const registration = ref<TriggerRegistrationResult | null>(null);
   const isSyncing = ref(false);
@@ -27,14 +35,15 @@ export const useDesktopStore = defineStore('desktopStore', () => {
 
   const isActive = (): boolean => initialized && desktopBridge.isAvailable();
 
-  /** 把当前两项设置推给主进程。连续调用时只采纳最后一次的结果。 */
+  /** 把当前桌面端设置推给主进程。连续调用时只采纳最后一次的结果。 */
   const syncToMainProcess = async (): Promise<TriggerRegistrationResult | null> => {
     if (!isActive()) return null;
     const token = ++syncToken;
     isSyncing.value = true;
     const result = await desktopBridge.applyWindowSettings({
       globalTrigger: globalTrigger.value,
-      hideOnBlur: hideOnBlur.value
+      hideOnBlur: hideOnBlur.value,
+      excludedApps: excludedApps.value
     });
     if (token !== syncToken) return registration.value;
     registration.value = result;
@@ -48,6 +57,7 @@ export const useDesktopStore = defineStore('desktopStore', () => {
     initialized = true;
     globalTrigger.value = cloneGlobalTrigger(settingRepository.get(GLOBAL_TRIGGER_SETTING));
     hideOnBlur.value = settingRepository.get(HIDE_ON_BLUR_SETTING);
+    excludedApps.value = cloneExcludedApps(settingRepository.get(EXCLUDED_APPS_SETTING));
     await syncToMainProcess();
   };
 
@@ -75,6 +85,37 @@ export const useDesktopStore = defineStore('desktopStore', () => {
     await syncToMainProcess();
   };
 
+  const setExcludedApps = async (value: unknown): Promise<void> => {
+    if (!isActive()) return;
+    const parsed = decodeSettingValue(EXCLUDED_APPS_SETTING, value);
+    if (parsed === undefined) return;
+    excludedApps.value = cloneExcludedApps(settingRepository.set(EXCLUDED_APPS_SETTING, parsed));
+    await syncToMainProcess();
+  };
+
+  const addExcludedApps = async (
+    rules: readonly ExcludedAppRule[]
+  ): Promise<{ added: ExcludedAppRule[]; skippedCount: number }> => {
+    const merged = mergeExcludedApps(excludedApps.value, rules);
+    if (!isActive()) {
+      return { added: [], skippedCount: rules.length };
+    }
+    excludedApps.value = cloneExcludedApps(settingRepository.set(EXCLUDED_APPS_SETTING, merged.next));
+    await syncToMainProcess();
+    return { added: merged.added, skippedCount: merged.skippedCount };
+  };
+
+  const removeExcludedApp = async (processName: string): Promise<void> => {
+    if (!isActive()) return;
+    const next = removeExcludedAppFromList(excludedApps.value, processName);
+    excludedApps.value = cloneExcludedApps(settingRepository.set(EXCLUDED_APPS_SETTING, next));
+    await syncToMainProcess();
+  };
+
+  const clearExcludedApps = async (): Promise<void> => {
+    await setExcludedApps([]);
+  };
+
   /** 录制快捷键期间暂停全局监听，否则按到当前快捷键会把窗口收起来 */
   const setTriggerPaused = (paused: boolean): void => {
     if (isActive()) desktopBridge.setTriggerPaused(paused);
@@ -88,12 +129,17 @@ export const useDesktopStore = defineStore('desktopStore', () => {
   return {
     globalTrigger,
     hideOnBlur,
+    excludedApps,
     registration,
     isSyncing,
     init,
     setGlobalTrigger,
     resetGlobalTrigger,
     setHideOnBlur,
+    setExcludedApps,
+    addExcludedApps,
+    removeExcludedApp,
+    clearExcludedApps,
     setTriggerPaused,
     suspendAutoHideUntilFocus
   };

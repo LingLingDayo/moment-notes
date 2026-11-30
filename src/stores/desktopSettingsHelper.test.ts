@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { AppSettings } from '@type';
+import type { ExcludedAppRule } from '../domain/desktop/ExcludedApp';
 import { DEFAULT_GLOBAL_TRIGGER, type GlobalTrigger } from '../domain/desktop/GlobalTrigger';
 import type { SettingPlatform } from '../domain/settings/SettingDefinition';
 import { applyDesktopSettings, getDesktopSettings, type DesktopSettingsStore } from './desktopSettingsHelper';
@@ -13,12 +14,19 @@ const middleHold: GlobalTrigger = {
   holdMs: 600
 };
 
+const sampleExcludedApps: ExcludedAppRule[] = [
+  { processName: 'yuanshen.exe', displayName: '原神' },
+  { processName: 'wechat.exe', displayName: '微信' }
+];
+
 const createContext = (platform: SettingPlatform, overrides: Partial<DesktopSettingsStore> = {}) => {
   const store: DesktopSettingsStore = {
     globalTrigger: middleHold,
     hideOnBlur: true,
+    excludedApps: sampleExcludedApps,
     setGlobalTrigger: vi.fn(),
     setHideOnBlur: vi.fn(),
+    setExcludedApps: vi.fn(),
     ...overrides
   };
   const resolveStore = vi.fn(() => store);
@@ -26,13 +34,19 @@ const createContext = (platform: SettingPlatform, overrides: Partial<DesktopSett
 };
 
 describe('desktopSettingsHelper', () => {
-  it('桌面形态下导出两项桌面设置，且导出的是副本', () => {
+  it('桌面形态下导出桌面设置，且导出的是副本', () => {
     const { store, context } = createContext('electron');
 
     const exported = getDesktopSettings(context);
 
-    expect(exported).toEqual({ globalTrigger: middleHold, hideOnBlur: true });
+    expect(exported).toEqual({
+      globalTrigger: middleHold,
+      hideOnBlur: true,
+      excludedApps: sampleExcludedApps
+    });
     expect(exported.globalTrigger).not.toBe(store.globalTrigger);
+    expect(exported.excludedApps).not.toBe(store.excludedApps);
+    expect(exported.excludedApps?.[0]).not.toBe(store.excludedApps[0]);
   });
 
   it.each<SettingPlatform>(['utools', 'browser'])('%s 形态下不导出桌面设置，也不访问 Store', platform => {
@@ -45,10 +59,18 @@ describe('desktopSettingsHelper', () => {
   it('桌面形态下把备份里的桌面设置交给 Store 应用', () => {
     const { store, context } = createContext('electron');
 
-    applyDesktopSettings({ globalTrigger: DEFAULT_GLOBAL_TRIGGER, hideOnBlur: false }, context);
+    applyDesktopSettings(
+      {
+        globalTrigger: DEFAULT_GLOBAL_TRIGGER,
+        hideOnBlur: false,
+        excludedApps: sampleExcludedApps
+      },
+      context
+    );
 
     expect(store.setGlobalTrigger).toHaveBeenCalledWith(DEFAULT_GLOBAL_TRIGGER);
     expect(store.setHideOnBlur).toHaveBeenCalledWith(false);
+    expect(store.setExcludedApps).toHaveBeenCalledWith(sampleExcludedApps);
   });
 
   it('备份里没有的桌面设置不会被改动', () => {
@@ -60,16 +82,21 @@ describe('desktopSettingsHelper', () => {
     applyDesktopSettings({ hideOnBlur: true }, context);
     expect(store.setHideOnBlur).toHaveBeenCalledWith(true);
     expect(store.setGlobalTrigger).not.toHaveBeenCalled();
+    expect(store.setExcludedApps).not.toHaveBeenCalled();
   });
 
   it.each<SettingPlatform>(['utools', 'browser'])('%s 形态下忽略备份里的桌面设置', platform => {
     const { store, resolveStore, context } = createContext(platform);
 
-    applyDesktopSettings({ globalTrigger: middleHold, hideOnBlur: true }, context);
+    applyDesktopSettings(
+      { globalTrigger: middleHold, hideOnBlur: true, excludedApps: sampleExcludedApps },
+      context
+    );
 
     expect(resolveStore).not.toHaveBeenCalled();
     expect(store.setGlobalTrigger).not.toHaveBeenCalled();
     expect(store.setHideOnBlur).not.toHaveBeenCalled();
+    expect(store.setExcludedApps).not.toHaveBeenCalled();
   });
 });
 
@@ -84,10 +111,15 @@ describe('settingsHelper 与桌面设置的衔接', () => {
 
     expect(settings).not.toHaveProperty('globalTrigger');
     expect(settings).not.toHaveProperty('hideOnBlur');
+    expect(settings).not.toHaveProperty('excludedApps');
   });
 
   it('非桌面形态下恢复带桌面设置的备份不会报错', () => {
-    const settings: AppSettings = { globalTrigger: middleHold, hideOnBlur: true };
+    const settings: AppSettings = {
+      globalTrigger: middleHold,
+      hideOnBlur: true,
+      excludedApps: sampleExcludedApps
+    };
 
     expect(() => applySettings(settings, uiStore, noteStore, shortcutStore, categoryStore)).not.toThrow();
   });

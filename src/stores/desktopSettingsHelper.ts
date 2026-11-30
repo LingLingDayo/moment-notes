@@ -1,5 +1,10 @@
 import type { AppSettings } from '@type';
-import { GLOBAL_TRIGGER_SETTING, HIDE_ON_BLUR_SETTING } from '../domain/desktop/DesktopSettings';
+import {
+  EXCLUDED_APPS_SETTING,
+  GLOBAL_TRIGGER_SETTING,
+  HIDE_ON_BLUR_SETTING
+} from '../domain/desktop/DesktopSettings';
+import { cloneExcludedApps, type ExcludedAppRule } from '../domain/desktop/ExcludedApp';
 import { cloneGlobalTrigger, type GlobalTrigger } from '../domain/desktop/GlobalTrigger';
 import { isSettingAvailableOn, type SettingPlatform } from '../domain/settings/SettingDefinition';
 import { getRuntimePlatform } from '../infrastructure/platform/platform';
@@ -9,8 +14,10 @@ import { useDesktopStore } from './desktopStore';
 export interface DesktopSettingsStore {
   globalTrigger: GlobalTrigger;
   hideOnBlur: boolean;
+  excludedApps: ExcludedAppRule[];
   setGlobalTrigger(value: unknown): unknown;
   setHideOnBlur(value: unknown): unknown;
+  setExcludedApps(value: unknown): unknown;
 }
 
 export interface DesktopSettingsContext {
@@ -25,17 +32,20 @@ const defaultContext = (): DesktopSettingsContext => ({
 
 /** 桌面专属设置是否参与备份，完全由设置定义里的适用平台决定 */
 const isAvailable = (platform: SettingPlatform): boolean =>
-  isSettingAvailableOn(GLOBAL_TRIGGER_SETTING, platform) && isSettingAvailableOn(HIDE_ON_BLUR_SETTING, platform);
+  isSettingAvailableOn(GLOBAL_TRIGGER_SETTING, platform) &&
+  isSettingAvailableOn(HIDE_ON_BLUR_SETTING, platform) &&
+  isSettingAvailableOn(EXCLUDED_APPS_SETTING, platform);
 
-/** 导出备份时附带的桌面专属设置；非桌面形态下返回空对象，不往备份里写这两项 */
+/** 导出备份时附带的桌面专属设置；非桌面形态下返回空对象，不往备份里写这些项 */
 export const getDesktopSettings = (
   context: DesktopSettingsContext = defaultContext()
-): Pick<AppSettings, 'globalTrigger' | 'hideOnBlur'> => {
+): Pick<AppSettings, 'globalTrigger' | 'hideOnBlur' | 'excludedApps'> => {
   if (!isAvailable(context.platform)) return {};
   const store = context.resolveStore();
   return {
     globalTrigger: cloneGlobalTrigger(store.globalTrigger),
-    hideOnBlur: store.hideOnBlur
+    hideOnBlur: store.hideOnBlur,
+    excludedApps: cloneExcludedApps(store.excludedApps)
   };
 };
 
@@ -48,10 +58,19 @@ export const applyDesktopSettings = (
   context: DesktopSettingsContext = defaultContext()
 ): void => {
   if (!isAvailable(context.platform)) return;
-  if (settings.globalTrigger === undefined && settings.hideOnBlur === undefined) return;
+  if (
+    settings.globalTrigger === undefined &&
+    settings.hideOnBlur === undefined &&
+    settings.excludedApps === undefined
+  ) {
+    return;
+  }
   const store = context.resolveStore();
   if (settings.hideOnBlur !== undefined) {
     void store.setHideOnBlur(settings.hideOnBlur);
+  }
+  if (settings.excludedApps !== undefined) {
+    void store.setExcludedApps(settings.excludedApps);
   }
   if (settings.globalTrigger !== undefined) {
     void store.setGlobalTrigger(settings.globalTrigger);
