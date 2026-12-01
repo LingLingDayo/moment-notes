@@ -5,6 +5,7 @@ import {
   getSettingDefinition,
   ENABLE_AUTO_COPY_SELECTION_SETTING,
   GRID_COLUMNS_SETTING,
+  MARKDOWN_OUTLINE_EXPANDED_SETTING,
   MIN_NOTE_WIDTH_SETTING,
   SORT_MODE_SETTING
 } from './AppSettingRegistry';
@@ -48,5 +49,13 @@ describe('AppSettingRegistry 领域设置注册表', () => {
     expect(decodeSettingValue(SORT_MODE_SETTING, 'title')).toBe('title');
     expect(decodeSettingValue(SORT_MODE_SETTING, 'date')).toBe('date');
     expect(decodeSettingValue(SORT_MODE_SETTING, 'unknown')).toBeUndefined();
+  });
+
+  it('MARKDOWN_OUTLINE_EXPANDED_SETTING 正确编解码', () => {
+    expect(MARKDOWN_OUTLINE_EXPANDED_SETTING.defaultValue).toBe(false);
+    expect(decodeSettingValue(MARKDOWN_OUTLINE_EXPANDED_SETTING, 'true')).toBe(true);
+    expect(decodeSettingValue(MARKDOWN_OUTLINE_EXPANDED_SETTING, true)).toBe(true);
+    expect(decodeSettingValue(MARKDOWN_OUTLINE_EXPANDED_SETTING, 'invalid')).toBeUndefined();
+    expect(resolveSettingValue(MARKDOWN_OUTLINE_EXPANDED_SETTING, 'invalid')).toBe(false);
   });
 });

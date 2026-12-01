@@ -23,6 +23,7 @@ import {
   PREFIX_TAG_WITH_HASH_SETTING,
   SKIP_DELETE_CONFIRM_SETTING,
   ENABLE_IMMERSIVE_FULLSCREEN_SETTING,
+  MARKDOWN_OUTLINE_EXPANDED_SETTING,
   CATEGORY_INDEPENDENT_TOOLBAR_SETTING,
   CATEGORY_VIEW_SETTINGS_SETTING,
   GridColumns
@@ -251,6 +252,12 @@ export const useUiStore = defineStore('uiStore', () => {
     enableImmersiveFullscreen.value = settingRepository.set(ENABLE_IMMERSIVE_FULLSCREEN_SETTING, val);
   };
 
+  const markdownOutlineExpanded = ref(settingRepository.get(MARKDOWN_OUTLINE_EXPANDED_SETTING));
+
+  const setMarkdownOutlineExpanded = (val: boolean) => {
+    markdownOutlineExpanded.value = settingRepository.set(MARKDOWN_OUTLINE_EXPANDED_SETTING, val);
+  };
+
   // 全屏便签预览状态
   const previewNoteId = ref<string | null>(null);
   const openedFullscreenForEditNoteId = ref<string | null>(null);
@@ -310,6 +317,7 @@ export const useUiStore = defineStore('uiStore', () => {
     prefixTagWithHash.value = settingRepository.get(PREFIX_TAG_WITH_HASH_SETTING);
     skipDeleteConfirm.value = settingRepository.get(SKIP_DELETE_CONFIRM_SETTING);
     enableImmersiveFullscreen.value = settingRepository.get(ENABLE_IMMERSIVE_FULLSCREEN_SETTING);
+    markdownOutlineExpanded.value = settingRepository.get(MARKDOWN_OUTLINE_EXPANDED_SETTING);
     categoryIndependentToolbar.value = settingRepository.get(CATEGORY_INDEPENDENT_TOOLBAR_SETTING);
     categoryViewSettings.value = settingRepository.get(CATEGORY_VIEW_SETTINGS_SETTING);
   };
@@ -373,6 +381,9 @@ export const useUiStore = defineStore('uiStore', () => {
       case 'enableImmersiveFullscreen':
         setEnableImmersiveFullscreen(Boolean(val));
         break;
+      case 'markdownOutlineExpanded':
+        setMarkdownOutlineExpanded(Boolean(val));
+        break;
       case 'categoryIndependentToolbar':
         setCategoryIndependentToolbar(Boolean(val));
         break;
@@ -429,6 +440,8 @@ export const useUiStore = defineStore('uiStore', () => {
     setSkipDeleteConfirm,
     enableImmersiveFullscreen,
     setEnableImmersiveFullscreen,
+    markdownOutlineExpanded,
+    setMarkdownOutlineExpanded,
     categoryIndependentToolbar,
     setCategoryIndependentToolbar,
     categoryViewSettings,

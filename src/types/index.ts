@@ -65,6 +65,7 @@ export interface AppSettings {
   defaultNoteType?: NoteType;
   defaultEditMode?: 'inline' | 'fullscreen';
   enableImmersiveFullscreen?: boolean;
+  markdownOutlineExpanded?: boolean;
   doubleClickNoteAction?: DoubleClickNoteAction;
   superPanelDefaultCategory?: string;
   startPageMode?: 'last' | 'default';

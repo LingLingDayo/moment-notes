@@ -30,6 +30,7 @@ export const getCurrentSettings = (
     prefixTagWithHash: uiStore.prefixTagWithHash,
     skipDeleteConfirm: uiStore.skipDeleteConfirm,
     enableImmersiveFullscreen: uiStore.enableImmersiveFullscreen,
+    markdownOutlineExpanded: uiStore.markdownOutlineExpanded,
     sortMode: noteStore.sortMode,
     sortOrder: noteStore.sortOrder,
     categoryIndependentToolbar: uiStore.categoryIndependentToolbar,

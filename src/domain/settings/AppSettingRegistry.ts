@@ -143,6 +143,13 @@ export const ENABLE_IMMERSIVE_FULLSCREEN_SETTING: SettingDefinition<'enableImmer
   codec: booleanSettingCodec
 };
 
+export const MARKDOWN_OUTLINE_EXPANDED_SETTING: SettingDefinition<'markdownOutlineExpanded', boolean> = {
+  key: 'markdownOutlineExpanded',
+  storageKey: 'sticky_notes_markdown_outline_expanded',
+  defaultValue: false,
+  codec: booleanSettingCodec
+};
+
 export const CATEGORY_INDEPENDENT_TOOLBAR_SETTING: SettingDefinition<'categoryIndependentToolbar', boolean> = {
   key: 'categoryIndependentToolbar',
   storageKey: 'sticky_notes_category_independent_toolbar',
@@ -199,6 +206,7 @@ export const APP_SETTING_DEFINITIONS = [
   PREFIX_TAG_WITH_HASH_SETTING,
   SKIP_DELETE_CONFIRM_SETTING,
   ENABLE_IMMERSIVE_FULLSCREEN_SETTING,
+  MARKDOWN_OUTLINE_EXPANDED_SETTING,
   CATEGORY_INDEPENDENT_TOOLBAR_SETTING,
   CATEGORY_VIEW_SETTINGS_SETTING,
   SORT_MODE_SETTING,
