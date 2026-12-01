@@ -84,7 +84,8 @@ onUnmounted(() => {
 }
 
 .page-close-btn {
-  @include overlay-close-btn;
+  // 禁用 backdrop-filter，避免遮罩过渡动画结束瞬间因合成层切换导致按钮背景突变
+  @include overlay-close-btn($blur: false);
 }
 
 .note-preview-content {
