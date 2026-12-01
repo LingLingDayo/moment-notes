@@ -48,7 +48,7 @@ const handleSelect = (item: MarkdownOutlineItem) => {
   <BasePopover
     v-else
     :is-open="isOpen"
-    :title="`文档大纲 (${items.length})`"
+    title="文档大纲"
     width="220px"
     :align="align"
     @close="emit('update:isOpen', false)"

@@ -103,7 +103,6 @@ const getRailBarWidth = (indentLevel: number): string => {
     <div class="outline-panel-header">
       <div class="outline-header-title">
         <span>大纲</span>
-        <span class="outline-count">{{ items.length }}</span>
       </div>
       <button
         type="button"
@@ -163,7 +162,6 @@ const getRailBarWidth = (indentLevel: number): string => {
         <div class="outline-panel-header">
           <div class="outline-header-title">
             <span>大纲</span>
-            <span class="outline-count">{{ items.length }}</span>
           </div>
           <div class="outline-header-actions">
             <button
@@ -235,15 +233,6 @@ const getRailBarWidth = (indentLevel: number): string => {
   font-weight: 700;
   color: var(--text-secondary);
   user-select: none;
-}
-
-.outline-count {
-  font-size: 10px;
-  font-weight: 600;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--badge-bg);
-  color: var(--text-muted);
 }
 
 .outline-header-actions {

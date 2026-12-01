@@ -2,7 +2,7 @@
 
 ## 📌 项目简介
 基于 **Vue 3 + TypeScript + Vite + Pinia** 构建的 **uTools 便签插件** 与 **Electron 独立桌面应用**（共用同一套源码）。
-- **设计风格**：现代 Glassmorphism 视觉、Fluent Design 微动效，支持暗黑/浅色模式自适应。
+- **设计风格**：有质感与设计感、Fluent Design 微动效，支持暗黑/浅色模式自适应。
 - **架构分层**：[`modules`](src/modules/README.md)（功能视图）、[`stores`](src/stores/README.md)（状态管理）、[`domain`](src/domain/README.md)（领域规则与纯算法）、[`infrastructure`](src/infrastructure/README.md)（存储与宿主适配）、[`electron`](docs/electron.md)（桌面端主进程与 preload）。
 - **运行形态**：`utools`、`electron`、`browser` 三种，统一通过平台适配层识别。
 
@@ -22,7 +22,7 @@
 - **单测环境兼容**：Store 与领域模块需兼容无 DOM 的 Node 单测环境（访问浏览器 API 前需判空）；向全局单例注册命令或事件时须保持幂等，避免测试重建实例时产生重复注册告警。
 
 ### 2. 代码体量与拆分规范
-- **行数红线**：单个源文件（`.vue`、`.ts`、`.scss` 等）**严禁超过 600 行**（接近 450 行时应主动拆分，禁止靠压缩代码规避）。
+- **行数红线**：单个源文件（`.vue`、`.ts`、`.scss` 等）**严禁超过 600 行**（接近 500 行时应主动拆分，禁止靠压缩代码规避）。
 - **模块化拆分**：包含多个独立交互区（如多个 Popover 浮层、子面板）或复杂逻辑时，应拆分为同目录下的独立子组件或 Composable/工具模块。
 
 ### 3. 架构分层与单向依赖
