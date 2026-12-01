@@ -48,7 +48,7 @@
 
       .card-actions {
         opacity: 1;
-        max-width: 160px;
+        max-width: 184px;
         transform: none;
         pointer-events: auto;
         overflow: hidden;
@@ -93,7 +93,7 @@
 
       .card-actions {
         opacity: 1;
-        max-width: 160px;
+        max-width: 184px;
         transform: none;
         pointer-events: auto;
         overflow: visible;
@@ -284,7 +284,7 @@
 
     :deep(.card-actions) {
       opacity: 1 !important;
-      max-width: 200px !important;
+      max-width: 230px !important;
       transform: none !important;
       pointer-events: auto !important;
       overflow: hidden !important;

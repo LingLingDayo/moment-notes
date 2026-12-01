@@ -4,6 +4,7 @@ export interface FooterToolbarOptions {
   isEditing: boolean;
   isDeleted?: boolean;
   currentCategoryId: string;
+  hasOutline?: boolean;
 }
 
 export interface FooterToolbarState {
@@ -12,6 +13,7 @@ export interface FooterToolbarState {
   showColorPicker: boolean;
   showCategoryPicker: boolean;
   showFormatPicker: boolean;
+  showOutline: boolean;
   showCopy: boolean;
   showDelete: boolean;
 }
@@ -29,6 +31,7 @@ export function resolveFooterToolbarState(options: FooterToolbarOptions): Footer
     showColorPicker: !isDeleted,
     showCategoryPicker: !isDeleted,
     showFormatPicker: !isDeleted,
+    showOutline: !isDeleted && Boolean(options.hasOutline),
     showCopy: !options.isEditing,
     showDelete: !options.isEditing
   };

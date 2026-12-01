@@ -9,17 +9,33 @@ import { getContainerSelectedText } from '@utils/selection';
 import NoteColorPickerPopover from './NoteColorPickerPopover.vue';
 import NoteCategoryPickerPopover from './NoteCategoryPickerPopover.vue';
 import NoteFormatPickerPopover from './NoteFormatPickerPopover.vue';
+import NoteOutlinePopover from './NoteOutlinePopover.vue';
 import { resolveFooterToolbarState } from './noteCardFooterToolbar';
+import type { MarkdownOutlineItem } from '../../domain/markdown/markdownOutline';
 
-const props = defineProps<{
-  note: Note;
-  isEditing: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    note: Note;
+    isEditing: boolean;
+    outlineItems?: MarkdownOutlineItem[];
+    activeOutlineIndex?: number;
+    isFullScreen?: boolean;
+    isOutlineExpanded?: boolean;
+  }>(),
+  {
+    outlineItems: () => [],
+    activeOutlineIndex: -1,
+    isFullScreen: false,
+    isOutlineExpanded: false
+  }
+);
 
 const emit = defineEmits<{
   (e: 'save-edit'): void;
   (e: 'cancel-edit'): void;
   (e: 'popover-state-change', isOpen: boolean): void;
+  (e: 'select-outline', item: MarkdownOutlineItem): void;
+  (e: 'toggle-fullscreen-outline'): void;
 }>();
 
 const store = useStickyNotesStore();
@@ -30,15 +46,23 @@ const showColorPicker = ref(false);
 const showFolderPicker = ref(false);
 // 是否显示格式切换面板
 const showFormatPicker = ref(false);
+// 是否显示文档大纲面板
+const showOutlinePicker = ref(false);
 
 const closePopovers = () => {
   showColorPicker.value = false;
   showFolderPicker.value = false;
   showFormatPicker.value = false;
+  showOutlinePicker.value = false;
 };
 
 const hasActivePopover = computed(() => {
-  return showColorPicker.value || showFolderPicker.value || showFormatPicker.value;
+  return (
+    showColorPicker.value ||
+    showFolderPicker.value ||
+    showFormatPicker.value ||
+    showOutlinePicker.value
+  );
 });
 
 const closePopoversIfOpen = (): boolean => {
@@ -47,20 +71,32 @@ const closePopoversIfOpen = (): boolean => {
   return true;
 };
 
-const togglePopover = (target: 'color' | 'folder' | 'format') => {
+const togglePopover = (target: 'color' | 'folder' | 'format' | 'outline') => {
   const nextColor = target === 'color' ? !showColorPicker.value : false;
   const nextFolder = target === 'folder' ? !showFolderPicker.value : false;
   const nextFormat = target === 'format' ? !showFormatPicker.value : false;
+  const nextOutline = target === 'outline' ? !showOutlinePicker.value : false;
   showColorPicker.value = nextColor;
   showFolderPicker.value = nextFolder;
   showFormatPicker.value = nextFormat;
+  showOutlinePicker.value = nextOutline;
+};
+
+const handleOutlineToggle = () => {
+  if (props.isFullScreen) {
+    closePopovers();
+    emit('toggle-fullscreen-outline');
+    return;
+  }
+  togglePopover('outline');
 };
 
 const toolbarState = computed(() =>
   resolveFooterToolbarState({
     isEditing: props.isEditing,
     isDeleted: props.note.isDeleted,
-    currentCategoryId: store.currentCategoryId
+    currentCategoryId: store.currentCategoryId,
+    hasOutline: props.note.type === 'markdown' && props.outlineItems.length > 0
   })
 );
 
@@ -250,6 +286,19 @@ const deleteSelf = async () => {
         :align="toolbarState.popoverAlign"
         @select-type="changeNoteType"
         @toggle="togglePopover('format')"
+      />
+
+      <!-- Markdown 文档大纲按钮 / 浮层 -->
+      <NoteOutlinePopover
+        v-if="toolbarState.showOutline"
+        v-model:is-open="showOutlinePicker"
+        :items="outlineItems"
+        :active-index="activeOutlineIndex"
+        :is-full-screen="isFullScreen"
+        :is-outline-expanded="isOutlineExpanded"
+        :align="toolbarState.popoverAlign"
+        @toggle="handleOutlineToggle"
+        @select="emit('select-outline', $event)"
       />
 
       <!-- 复制 -->

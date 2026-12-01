@@ -3,6 +3,7 @@ import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { Note } from '@type';
 import { useStickyNotesStore, COLOR_PRESETS } from '@stores/stickyNotes';
 import { useShortcutStore } from '@stores/shortcutStore';
+import { useUiStore } from '@stores/uiStore';
 import NoteCardHeader from './NoteCardHeader.vue';
 import NoteCardBody from './NoteCardBody.vue';
 import NoteCardTagEditor from './NoteCardTagEditor.vue';
@@ -11,6 +12,10 @@ import { createSelectionAutoCopy } from './selectionAutoCopy';
 import { createDoubleClickSelectionGuard } from './doubleClickSelection';
 import { executeDoubleClickNoteAction } from '../../domain/noteInteractions/DoubleClickNoteActionRegistry';
 import { resolveDoubleClickPasteText } from '../../domain/noteInteractions/resolveDoubleClickPasteText';
+import {
+  extractMarkdownOutline,
+  type MarkdownOutlineItem
+} from '../../domain/markdown/markdownOutline';
 import {
   canPinNoteInCategory,
   isNotePinnedInCategory
@@ -30,6 +35,7 @@ const props = withDefaults(
 
 const store = useStickyNotesStore();
 const shortcutStore = useShortcutStore();
+const uiStore = useUiStore();
 
 // 是否处于编辑模式
 const isEditing = ref(false);
@@ -39,8 +45,40 @@ const editTags = ref<string[]>([]);
 
 // 子组件 Ref 引用
 const cardRef = ref<HTMLElement | null>(null);
+const bodyRef = ref<InstanceType<typeof NoteCardBody> | null>(null);
 const tagEditorRef = ref<InstanceType<typeof NoteCardTagEditor> | null>(null);
 const footerRef = ref<InstanceType<typeof NoteCardFooter> | null>(null);
+
+// Markdown 大纲状态
+const activeOutlineIndex = ref(-1);
+const canDockOutline = ref(false);
+const floatingOutlineOpen = ref(false);
+
+const outlineItems = computed<MarkdownOutlineItem[]>(() => {
+  if (props.note.type !== 'markdown') return [];
+  const source = isEditing.value ? editContent.value : props.note.content;
+  return extractMarkdownOutline(source);
+});
+
+const isFullscreenOutlineExpanded = computed(() => {
+  return canDockOutline.value ? uiStore.markdownOutlineExpanded : floatingOutlineOpen.value;
+});
+
+const handleToggleOutlineDock = () => {
+  uiStore.setMarkdownOutlineExpanded(!uiStore.markdownOutlineExpanded);
+};
+
+const handleToggleFullscreenOutline = () => {
+  if (canDockOutline.value) {
+    handleToggleOutlineDock();
+  } else {
+    floatingOutlineOpen.value = !floatingOutlineOpen.value;
+  }
+};
+
+const handleSelectOutline = (item: MarkdownOutlineItem) => {
+  bodyRef.value?.scrollToOutlineItem(item);
+};
 
 // 是否有处于激活状态的下拉面板 (如颜色选择、分类移动等)
 const hasActivePopover = ref(false);
@@ -335,7 +373,11 @@ const handleEditingKeydown = (e: KeyboardEvent) => {
     e.preventDefault();
     e.stopPropagation();
     if (!footerRef.value?.closePopoversIfOpen() && !tagEditorRef.value?.closeDropdownIfOpen()) {
-      cancelEdit();
+      if (floatingOutlineOpen.value) {
+        floatingOutlineOpen.value = false;
+      } else {
+        cancelEdit();
+      }
     }
   }
 };
@@ -433,12 +475,19 @@ onMounted(() => {
     />
 
     <NoteCardBody
+      ref="bodyRef"
       v-model:content="editContent"
+      v-model:floating-outline-open="floatingOutlineOpen"
       :note="note"
       :is-editing="isEditing"
       :is-full-screen="isFullScreen"
+      :outline-items="outlineItems"
+      :is-outline-docked="uiStore.markdownOutlineExpanded"
       @cancel-edit="cancelEdit"
       @save-edit="saveEdit"
+      @toggle-outline-dock="handleToggleOutlineDock"
+      @active-outline-change="activeOutlineIndex = $event"
+      @can-dock-change="canDockOutline = $event"
     />
 
     <NoteCardTagEditor
@@ -453,9 +502,15 @@ onMounted(() => {
       ref="footerRef"
       :note="note"
       :is-editing="isEditing"
+      :outline-items="outlineItems"
+      :active-outline-index="activeOutlineIndex"
+      :is-full-screen="isFullScreen"
+      :is-outline-expanded="isFullscreenOutlineExpanded"
       @save-edit="saveEdit"
       @cancel-edit="cancelEdit"
       @popover-state-change="handlePopoverStateChange"
+      @select-outline="handleSelectOutline"
+      @toggle-fullscreen-outline="handleToggleFullscreenOutline"
     />
   </div>
 </template>

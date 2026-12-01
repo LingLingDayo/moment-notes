@@ -5,8 +5,10 @@ import path from 'node:path';
 import {
   cleanMarkdownHtml,
   SimpleLruCache,
-  renderMarkdownCached
+  renderMarkdownCached,
+  renderMarkdownHtml
 } from './markdownHelper';
+import { extractMarkdownOutline } from '../../domain/markdown/markdownOutline';
 
 marked.setOptions({
   gfm: true,
@@ -130,6 +132,33 @@ describe('MarkdownRenderer 图片缩略图与排版规范单测', () => {
       const res3 = renderMarkdownCached('# Another', renderFn, testCache);
       expect(res3).toBe('<html># Another</html>');
       expect(renderFn).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('renderMarkdownHtml 大纲锚点注入', () => {
+    it('为所有标题注入连续递增的 data-outline-index，并与 extractMarkdownOutline 顺序一致', () => {
+      const src = [
+        '# 一级标题',
+        '正文',
+        '> ## 引用二级',
+        '',
+        '```ts',
+        '# 代码块中的注释',
+        '```',
+        '',
+        '# 一级标题',
+        '### 三级 **加粗**'
+      ].join('\n');
+
+      const outline = extractMarkdownOutline(src);
+      const html = renderMarkdownHtml(src, {
+        isAssetUrl: href => href.startsWith('asset://'),
+        extractAssetId: href => href.replace('asset://', '')
+      });
+
+      const matches = Array.from(html.matchAll(/data-outline-index="(\d+)"/g)).map(m => Number(m[1]));
+      expect(matches).toEqual(outline.map(item => item.index));
+      expect(matches).toEqual([0, 1, 2, 3]);
     });
   });
 });

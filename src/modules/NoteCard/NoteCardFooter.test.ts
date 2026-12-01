@@ -34,7 +34,10 @@ describe('NoteCardFooter 架构拆分与质量规范单测', () => {
       'src/modules/NoteCard/NoteCardFooter.vue',
       'src/modules/NoteCard/NoteColorPickerPopover.vue',
       'src/modules/NoteCard/NoteCategoryPickerPopover.vue',
-      'src/modules/NoteCard/NoteFormatPickerPopover.vue'
+      'src/modules/NoteCard/NoteFormatPickerPopover.vue',
+      'src/modules/NoteCard/NoteOutlinePopover.vue',
+      'src/modules/NoteCard/MarkdownOutlinePanel.vue',
+      'src/modules/NoteCard/MarkdownOutlineList.vue'
     ];
 
     for (const file of files) {
@@ -59,9 +62,19 @@ describe('NoteCardFooter 架构拆分与质量规范单测', () => {
       showColorPicker: true,
       showCategoryPicker: true,
       showFormatPicker: true,
+      showOutline: false,
       showCopy: true,
       showDelete: true
     });
+
+    expect(
+      resolveFooterToolbarState({
+        isEditing: false,
+        isDeleted: false,
+        currentCategoryId: 'all',
+        hasOutline: true
+      }).showOutline
+    ).toBe(true);
 
     expect(
       resolveFooterToolbarState({
@@ -83,6 +96,7 @@ describe('NoteCardFooter 架构拆分与质量规范单测', () => {
       showColorPicker: true,
       showCategoryPicker: true,
       showFormatPicker: true,
+      showOutline: false,
       showCopy: true,
       showDelete: true
     });
@@ -92,7 +106,8 @@ describe('NoteCardFooter 架构拆分与质量规范单测', () => {
         resolveFooterToolbarState({
           isEditing: true,
           isDeleted: false,
-          currentCategoryId: categoryId
+          currentCategoryId: categoryId,
+          hasOutline: true
         })
       ).toEqual({
         popoverAlign: 'left',
@@ -100,6 +115,7 @@ describe('NoteCardFooter 架构拆分与质量规范单测', () => {
         showColorPicker: true,
         showCategoryPicker: true,
         showFormatPicker: true,
+        showOutline: true,
         showCopy: false,
         showDelete: false
       });
@@ -109,7 +125,8 @@ describe('NoteCardFooter 架构拆分与质量规范单测', () => {
       resolveFooterToolbarState({
         isEditing: false,
         isDeleted: true,
-        currentCategoryId: 'trash'
+        currentCategoryId: 'trash',
+        hasOutline: true
       })
     ).toEqual({
       popoverAlign: 'right',
@@ -117,6 +134,7 @@ describe('NoteCardFooter 架构拆分与质量规范单测', () => {
       showColorPicker: false,
       showCategoryPicker: false,
       showFormatPicker: false,
+      showOutline: false,
       showCopy: true,
       showDelete: true
     });

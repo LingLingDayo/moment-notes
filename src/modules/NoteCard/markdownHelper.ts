@@ -1,3 +1,14 @@
+import { Marked } from 'marked';
+
+const DEFAULT_ASSET_PLACEHOLDER =
+  'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="64" height="64"%3E%3C/svg%3E';
+
+export interface RenderMarkdownHtmlOptions {
+  isAssetUrl: (href: string) => boolean;
+  extractAssetId: (href: string) => string | null;
+  assetPlaceholder?: string;
+}
+
 /**
  * 清理 Markdown 解析后 HTML 中多余的换行标签
  * 对于连续相邻的多张图片，消除其由于 breaks: true 产生的换行标签，使多图能够以行内流形式自然并排平铺展示；
@@ -6,6 +17,43 @@
 export function cleanMarkdownHtml(rawHtml: string): string {
   if (!rawHtml) return '';
   return rawHtml.replace(/(<img\b[^>]*>)\s*<br\s*\/?>\s*(?=<img\b)/gi, '$1');
+}
+
+/**
+ * 使用独立局部 Marked 实例渲染 Markdown 为 HTML，并为每个标题注入顺序一致的 data-outline-index 锚点
+ */
+export function renderMarkdownHtml(content: string, options: RenderMarkdownHtmlOptions): string {
+  if (!content) return '';
+
+  let headingIndex = 0;
+  const placeholder = options.assetPlaceholder || DEFAULT_ASSET_PLACEHOLDER;
+
+  const instance = new Marked({
+    gfm: true,
+    breaks: true
+  });
+
+  instance.use({
+    renderer: {
+      heading({ tokens, depth }) {
+        const text = this.parser.parseInline(tokens);
+        const idx = headingIndex++;
+        return `<h${depth} data-outline-index="${idx}">${text}</h${depth}>\n`;
+      },
+      image({ href, title, text }) {
+        if (href && options.isAssetUrl(href)) {
+          const assetId = options.extractAssetId(href) || '';
+          const titleAttr = title ? ` title="${title}"` : '';
+          return `<img data-asset-id="${assetId}" src="${placeholder}" alt="${text || '图片'}" class="markdown-asset-img"${titleAttr} />`;
+        }
+        const titleAttr = title ? ` title="${title}"` : '';
+        return `<img src="${href || ''}" alt="${text || ''}"${titleAttr} />`;
+      }
+    }
+  });
+
+  const rawHtml = instance.parse(content) as string;
+  return cleanMarkdownHtml(rawHtml);
 }
 
 /**

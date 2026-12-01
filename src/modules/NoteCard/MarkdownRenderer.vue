@@ -1,11 +1,10 @@
 <script lang="ts" setup>
 import { computed, ref, watch, nextTick, onMounted } from 'vue';
-import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { openImagePreview } from '@utils/imageHandler';
 import { isAssetUrl, extractAssetId } from '@utils/imageProcessing';
 import { resolveAssetImagesInContainer } from '@utils/useAssetImages';
-import { cleanMarkdownHtml, renderMarkdownCached } from './markdownHelper';
+import { renderMarkdownCached, renderMarkdownHtml } from './markdownHelper';
 import { openExternalUrl } from '../../infrastructure/platform/hostBridge';
 
 const props = defineProps<{
@@ -14,38 +13,38 @@ const props = defineProps<{
 
 const containerRef = ref<HTMLElement | null>(null);
 
-// 1. 配置 marked 与自定义 image renderer
-marked.setOptions({
-  gfm: true,
-  breaks: true
-});
+// 采用占位透明 SVG，避免渲染原生破损图片图标 (保持 64x64 正方形规格)
+const ASSET_IMAGE_PLACEHOLDER =
+  'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="64" height="64"%3E%3C/svg%3E';
 
-marked.use({
-  renderer: {
-    image({ href, title, text }) {
-      if (href && isAssetUrl(href)) {
-        const assetId = extractAssetId(href) || '';
-        const titleAttr = title ? ` title="${title}"` : '';
-        // 采用占位透明 SVG，避免渲染原生破损图片图标 (保持 64x64 正方形规格)
-        const placeholder = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="64" height="64"%3E%3C/svg%3E';
-        return `<img data-asset-id="${assetId}" src="${placeholder}" alt="${text || '图片'}" class="markdown-asset-img"${titleAttr} />`;
-      }
-      const titleAttr = title ? ` title="${title}"` : '';
-      return `<img src="${href || ''}" alt="${text || ''}"${titleAttr} />`;
-    }
-  }
-});
-
-// 2. 解析并过滤 html（接入 LRU 缓存，避免重复 AST 解析与 DOMPurify 净化损耗）
+// 解析并过滤 html（接入 LRU 缓存，避免重复 AST 解析与 DOMPurify 净化损耗）
 const renderedHtml = computed(() => {
   if (!props.content) return '';
-  return renderMarkdownCached(props.content, (src) => {
-    const rawHtml = marked.parse(src) as string;
-    const cleanedHtml = cleanMarkdownHtml(rawHtml);
+  return renderMarkdownCached(props.content, src => {
+    const cleanedHtml = renderMarkdownHtml(src, {
+      isAssetUrl,
+      extractAssetId,
+      assetPlaceholder: ASSET_IMAGE_PLACEHOLDER
+    });
     return DOMPurify.sanitize(cleanedHtml, {
-      ADD_ATTR: ['target', 'class', 'data-asset-id']
+      ADD_ATTR: ['target', 'class', 'data-asset-id', 'data-outline-index']
     });
   });
+});
+
+const getHeadingElements = (): HTMLElement[] => {
+  if (!containerRef.value) return [];
+  return Array.from(containerRef.value.querySelectorAll<HTMLElement>('[data-outline-index]'));
+};
+
+const getHeadingElement = (index: number): HTMLElement | null => {
+  if (!containerRef.value) return null;
+  return containerRef.value.querySelector<HTMLElement>(`[data-outline-index="${index}"]`);
+};
+
+defineExpose({
+  getHeadingElements,
+  getHeadingElement
 });
 
 // 3. 异步解析容器内的本地图片
@@ -125,9 +124,16 @@ const handleContainerClick = (e: MouseEvent) => {
     margin-top: 0.8em;
     margin-bottom: 0.4em;
     color: inherit;
+    border-radius: 6px;
+    transition: background-color 0.25s ease, box-shadow 0.25s ease;
 
     &:first-child {
       margin-top: 0;
+    }
+
+    &.is-outline-target {
+      background: var(--accent-light);
+      box-shadow: -6px 0 0 var(--accent-light), 6px 0 0 var(--accent-light);
     }
   }
 
