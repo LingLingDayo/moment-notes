@@ -63,6 +63,12 @@ describe('useSettings 设置项双向绑定 Hook', () => {
     expect(store.sortOrder).toBe('asc');
   });
 
+  it('设置页签中「数据管理」紧邻「关于应用」之上', () => {
+    const ids = SETTINGS_SCHEMA.map(group => group.id);
+    expect(ids.indexOf('data')).toBe(ids.indexOf('about') - 1);
+    expect(ids.indexOf('data')).toBeGreaterThan(ids.indexOf('desktop'));
+  });
+
   it('SETTINGS_SCHEMA 不再包含已移除的快捷操作与快捷操作指南板块', () => {
     const itemKeys = SETTINGS_SCHEMA.flatMap(group => [
       ...group.items.map(item => item.key),

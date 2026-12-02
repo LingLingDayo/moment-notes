@@ -355,21 +355,6 @@ export const SETTINGS_SCHEMA: SettingGroup[] = [
     ]
   },
   {
-    id: 'data',
-    title: '数据备份与恢复',
-    tabTitle: '数据管理',
-    icon: markRaw(Database),
-    items: [
-      {
-        key: 'backupRestore',
-        label: '备份操作',
-        type: 'component',
-        desc: '导出备份能将当前所有的便签及分类列表转换为备份文件；导入恢复能从 JSON 备份中加载数据。',
-        component: markRaw(DataPanel)
-      }
-    ]
-  },
-  {
     id: 'shortcuts',
     title: '快捷键与快捷操作',
     tabTitle: '快捷设置',
@@ -462,6 +447,21 @@ export const SETTINGS_SCHEMA: SettingGroup[] = [
         desc: '切换到其他窗口或桌面时，自动收起便签窗口。',
         default: HIDE_ON_BLUR_SETTING.defaultValue,
         visible: availableOnCurrentPlatform(HIDE_ON_BLUR_SETTING)
+      }
+    ]
+  },
+  {
+    id: 'data',
+    title: '数据备份与恢复',
+    tabTitle: '数据管理',
+    icon: markRaw(Database),
+    items: [
+      {
+        key: 'backupRestore',
+        label: '备份操作',
+        type: 'component',
+        desc: '导出备份能将当前所有的便签及分类列表转换为备份文件；导入恢复能从 JSON 备份中加载数据。',
+        component: markRaw(DataPanel)
       }
     ]
   },
