@@ -12,6 +12,7 @@ const api: DesktopApi = {
   setTriggerPaused: paused => ipcRenderer.send(DESKTOP_CHANNELS.setTriggerPaused, paused),
   suspendAutoHideUntilFocus: () => ipcRenderer.send(DESKTOP_CHANNELS.suspendAutoHide),
   saveTextFile: options => ipcRenderer.sendSync(DESKTOP_CHANNELS.saveTextFile, options),
+  saveBinaryFile: options => ipcRenderer.invoke(DESKTOP_CHANNELS.saveBinaryFile, options),
   listRunningApps: () => ipcRenderer.invoke(DESKTOP_CHANNELS.listRunningApps),
   pickAppFiles: () => ipcRenderer.invoke(DESKTOP_CHANNELS.pickAppFiles),
   captureNextForegroundApp: () => ipcRenderer.invoke(DESKTOP_CHANNELS.captureNextForegroundApp),

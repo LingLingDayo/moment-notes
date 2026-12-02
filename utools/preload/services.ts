@@ -49,14 +49,16 @@ window.services = {
     fs.writeFileSync(targetPath, text, { encoding: 'utf-8' });
     return targetPath;
   },
-  // 图片写入到下载目录
-  writeImageFile(base64Url: string): string | undefined {
-    const matchs = /^data:image\/([a-z]{1,20});base64,/i.exec(base64Url);
+  // 图片写入到指定路径或下载目录
+  writeImageFile(base64Url: string, filePath?: string): string | undefined {
+    const matchs = /^(?:data:image\/([a-z0-9.+-]{1,30});base64,)/i.exec(base64Url);
     if (!matchs) return;
+    const rawSubtype = matchs[1].toLowerCase();
+    const ext = rawSubtype === 'svg+xml' ? 'svg' : rawSubtype === 'jpeg' ? 'jpg' : rawSubtype;
     const timeStr = formatDateTime(new Date());
-    const filePath = path.join(window.utools.getPath('downloads'), timeStr + '.' + matchs[1]);
-    fs.writeFileSync(filePath, base64Url.substring(matchs[0].length), { encoding: 'base64' });
-    return filePath;
+    const targetPath = filePath || path.join(window.utools.getPath('downloads'), `${timeStr}.${ext}`);
+    fs.writeFileSync(targetPath, base64Url.substring(matchs[0].length), { encoding: 'base64' });
+    return targetPath;
   },
   detachedNote: {
     notifyParentChanged(noteId: string): void {

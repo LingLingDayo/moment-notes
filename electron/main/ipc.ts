@@ -6,13 +6,18 @@ import {
   dialog,
   ipcMain,
   type IpcMainEvent,
+  type SaveDialogOptions,
   type SaveDialogSyncOptions,
   type WebContents
 } from 'electron';
 import type { TriggerRegistrationResult } from '../../src/domain/desktop/DesktopSettings';
 import { parseExcludedApps } from '../../src/domain/desktop/ExcludedApp';
 import { parseGlobalTrigger, validateGlobalTrigger } from '../../src/domain/desktop/triggerValidation';
-import type { SaveTextFileOptions, SaveTextFileResult } from '../../src/infrastructure/desktop/DesktopApi';
+import type {
+  SaveBinaryFileOptions,
+  SaveTextFileOptions,
+  SaveTextFileResult
+} from '../../src/infrastructure/desktop/DesktopApi';
 import { DESKTOP_CHANNELS } from '../shared/channels';
 import type { ForegroundAppService } from './foreground/ForegroundAppService';
 import type { TriggerExclusionController } from './foreground/TriggerExclusionController';
@@ -39,6 +44,19 @@ const parseSaveOptions = (value: unknown): SaveTextFileOptions | undefined => {
     return undefined;
   }
   return { content, filename, filterName, extensions };
+};
+
+const parseSaveBinaryOptions = (value: unknown): SaveBinaryFileOptions | undefined => {
+  if (!isRecord(value)) return undefined;
+  const { data, filename, filterName, extensions } = value;
+  if (!(data instanceof Uint8Array) || data.byteLength === 0) return undefined;
+  if (typeof filename !== 'string' || filename.trim().length === 0 || typeof filterName !== 'string') {
+    return undefined;
+  }
+  if (!Array.isArray(extensions) || !extensions.every(item => typeof item === 'string')) {
+    return undefined;
+  }
+  return { data, filename, filterName, extensions };
 };
 
 export const registerIpc = ({
@@ -143,5 +161,37 @@ export const registerIpc = ({
 
   ipcMain.on(DESKTOP_CHANNELS.saveTextFile, (event, raw: unknown) => {
     event.returnValue = saveTextFile(event, raw);
+  });
+
+  ipcMain.handle(DESKTOP_CHANNELS.saveBinaryFile, async (event, raw: unknown): Promise<SaveTextFileResult> => {
+    try {
+      const options = parseSaveBinaryOptions(raw);
+      if (!options) return 'failed';
+
+      const dialogOptions: SaveDialogOptions = {
+        title: '保存图片',
+        // 只取文件名，防止传入的名称里带目录
+        defaultPath: path.join(app.getPath('downloads'), path.basename(options.filename)),
+        buttonLabel: '保存',
+        filters: [
+          { name: options.filterName, extensions: options.extensions },
+          { name: 'All Files', extensions: ['*'] }
+        ]
+      };
+
+      // 保存对话框会抢走焦点，期间不能把主窗口隐藏
+      mainWindow.suspendAutoHideUntilFocus();
+      const parent = BrowserWindow.fromWebContents(event.sender);
+      const { canceled, filePath } = parent
+        ? await dialog.showSaveDialog(parent, dialogOptions)
+        : await dialog.showSaveDialog(dialogOptions);
+      if (canceled || !filePath) return 'canceled';
+
+      await fs.promises.writeFile(filePath, options.data);
+      return 'success';
+    } catch (error) {
+      console.error('[ipc] 保存二进制文件失败:', error);
+      return 'failed';
+    }
   });
 };

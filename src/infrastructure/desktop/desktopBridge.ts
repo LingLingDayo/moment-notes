@@ -4,7 +4,7 @@ import type {
   PickAppFilesResult,
   RunningAppInfo
 } from '../../domain/desktop/ExcludedApp';
-import type { DesktopApi, SaveTextFileOptions, SaveTextFileResult } from './DesktopApi';
+import type { DesktopApi, SaveBinaryFileOptions, SaveTextFileOptions, SaveTextFileResult } from './DesktopApi';
 
 const getApi = (): DesktopApi | undefined => (typeof window === 'undefined' ? undefined : window.desktop);
 
@@ -48,6 +48,17 @@ export const desktopBridge = {
       return api.saveTextFile(options);
     } catch (error) {
       console.error('保存文件失败:', error);
+      return 'failed';
+    }
+  },
+
+  async saveBinaryFile(options: SaveBinaryFileOptions): Promise<SaveTextFileResult> {
+    const api = getApi();
+    if (!api) return 'failed';
+    try {
+      return await api.saveBinaryFile(options);
+    } catch (error) {
+      console.error('保存二进制文件失败:', error);
       return 'failed';
     }
   },

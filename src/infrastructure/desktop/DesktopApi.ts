@@ -15,6 +15,16 @@ export interface SaveTextFileOptions {
   extensions: string[];
 }
 
+export interface SaveBinaryFileOptions {
+  data: Uint8Array;
+  /** 默认文件名（不含目录） */
+  filename: string;
+  /** 保存对话框里文件类型过滤器的名称 */
+  filterName: string;
+  /** 不带点的扩展名，例如 ['png'] */
+  extensions: string[];
+}
+
 export type SaveTextFileResult = 'success' | 'canceled' | 'failed';
 
 /**
@@ -31,6 +41,8 @@ export interface DesktopApi {
   suspendAutoHideUntilFocus(): void;
   /** 弹出保存对话框并写入文本文件（对话框与写盘都在主进程完成） */
   saveTextFile(options: SaveTextFileOptions): SaveTextFileResult;
+  /** 弹出保存对话框并写入二进制文件（对话框与写盘都在主进程完成） */
+  saveBinaryFile(options: SaveBinaryFileOptions): Promise<SaveTextFileResult>;
   /** 获取当前正在运行且有可见窗口的应用列表 */
   listRunningApps(): Promise<RunningAppInfo[]>;
   /** 弹出文件选择框挑选可执行程序（.exe）或快捷方式（.lnk） */

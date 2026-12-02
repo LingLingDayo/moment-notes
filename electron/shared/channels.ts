@@ -8,6 +8,8 @@ export const DESKTOP_CHANNELS = {
   suspendAutoHide: 'desktop:suspend-auto-hide',
   /** sendSync：弹出保存对话框并写入文本文件 */
   saveTextFile: 'desktop:save-text-file',
+  /** invoke：弹出保存对话框并写入二进制文件 */
+  saveBinaryFile: 'desktop:save-binary-file',
   /** invoke：列出当前运行且带可见窗口的应用 */
   listRunningApps: 'desktop:list-running-apps',
   /** invoke：选择程序（.exe）或快捷方式（.lnk） */
