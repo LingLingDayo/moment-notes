@@ -8,6 +8,7 @@ import { createTray } from './tray';
 import { TriggerService } from './trigger/TriggerService';
 import { WindowsWindowActivator } from './winWindowActivator';
 import { installWindowOpenPolicy } from './windowOpenPolicy';
+import { installDevInspect } from './devInspect';
 
 const APP_TITLE = '拾光便签';
 
@@ -54,6 +55,9 @@ let tray: Tray | null = null;
 
 const bootstrap = async () => {
   installWindowOpenPolicy({ iconPath, preloadPath, devUrl, rendererDir });
+  if (isDev) {
+    installDevInspect();
+  }
 
   app.on('second-instance', () => mainWindow.show());
   app.on('activate', () => mainWindow.show());
