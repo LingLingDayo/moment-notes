@@ -84,11 +84,11 @@ export const COLOR_PRESETS: Record<string, NoteColorPreset> = {
     name: '纯净白',
     lightBg: '#FFFFFF',
     darkBg: '#2E3035',
-    lightBorder: 'hsl(0, 0%, 80%)',
+    lightBorder: 'hsl(215, 20%, 86%)',
     darkBorder: 'hsl(0, 0%, 38%)',
     lightText: 'hsl(0, 0%, 18%)',
     darkText: 'hsl(0, 0%, 94%)',
-    lightBtnHoverBg: 'hsl(0, 0%, 91%)',
+    lightBtnHoverBg: 'hsl(215, 25%, 95%)',
     lightBtnHoverColor: 'hsl(0, 0%, 8%)',
     darkBtnHoverBg: 'hsla(0, 0%, 90%, 0.12)',
     darkBtnHoverColor: 'hsl(0, 0%, 98%)'
