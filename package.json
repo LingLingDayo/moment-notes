@@ -17,7 +17,7 @@
     "pack:electron": "npm run build:electron && electron-builder --win --dir",
     "dist:electron": "npm run build:electron && electron-builder --win",
     "preview": "vite preview",
-    "test": "vitest run",
+    "test": "node scripts/run-vitest.mjs",
     "lint": "eslint src electron --fix",
     "lint:nocache": "eslint src electron --fix --no-cache",
     "deploy": "node scripts/deploy.js",
