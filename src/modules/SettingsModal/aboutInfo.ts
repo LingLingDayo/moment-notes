@@ -9,8 +9,14 @@ export const APP_LICENSE = 'MIT License';
 
 export const RUNTIME_PLATFORM_LABELS: Record<SettingPlatform, string> = {
   utools: 'uTools 插件',
-  electron: '独立桌面应用',
+  electron: '桌面应用',
   browser: '网页预览'
+};
+
+export const RUNTIME_PLATFORM_TAGLINES: Record<SettingPlatform, string> = {
+  utools: '随唤随记的轻量便签，顺手捕捉与整理每一刻灵感',
+  electron: '清爽轻量的桌面便签，随手记录与整理每一刻灵感',
+  browser: '清爽轻量的在线便签，随手记录与整理每一刻灵感'
 };
 
 /**
@@ -20,65 +26,47 @@ export function getRuntimePlatformLabel(platform: SettingPlatform = getRuntimePl
   return RUNTIME_PLATFORM_LABELS[platform];
 }
 
-export type AboutHighlightIconKey = 'trigger' | 'markdown' | 'category' | 'workflow';
-
-export interface AboutHighlightItem {
-  id: string;
-  title: string;
-  desc: string;
-  iconKey: AboutHighlightIconKey;
+/**
+ * 获取当前运行形态对应的单形态产品副标题
+ */
+export function getAboutTagline(platform: SettingPlatform = getRuntimePlatform()): string {
+  return RUNTIME_PLATFORM_TAGLINES[platform];
 }
 
-export const ABOUT_HIGHLIGHTS: readonly AboutHighlightItem[] = [
-  {
-    id: 'trigger',
-    title: '双形态高效唤起',
-    desc: '支持 uTools 超级面板捕获，及桌面端全局热键与前台应用屏蔽',
-    iconKey: 'trigger'
-  },
-  {
-    id: 'markdown',
-    title: 'Markdown 与大纲',
-    desc: '纯文本与 Markdown 自由切换，内置大纲导航与图片全屏预览',
-    iconKey: 'markdown'
-  },
-  {
-    id: 'category',
-    title: '多级分类与快搜',
-    desc: '无限层级树形分组、分组独立置顶，支持多维关键词快速检索',
-    iconKey: 'category'
-  },
-  {
-    id: 'workflow',
-    title: '灵活交互与备份',
-    desc: '自定义双击卡片动作、无边框独立置顶窗与 JSON 选择性备份',
-    iconKey: 'workflow'
-  }
-];
+export type AboutLinkIconKey = 'github' | 'releases' | 'issues';
 
-export type AboutLinkIconKey = 'issues' | 'releases';
-
-export interface AboutSecondaryLink {
+export interface AboutLinkItem {
   id: string;
   label: string;
+  meta: string;
   url: string;
   tooltip: string;
   iconKey: AboutLinkIconKey;
 }
 
-export const ABOUT_SECONDARY_LINKS: readonly AboutSecondaryLink[] = [
+export const ABOUT_LINKS: readonly AboutLinkItem[] = [
   {
-    id: 'issues',
-    label: '问题反馈',
-    url: GITHUB_ISSUES_URL,
-    tooltip: '前往 GitHub 提交 Bug 反馈或功能建议',
-    iconKey: 'issues'
+    id: 'repo',
+    label: '开源仓库',
+    meta: GITHUB_REPO_SLUG,
+    url: GITHUB_REPO_URL,
+    tooltip: `前往 GitHub 开源仓库 (${GITHUB_REPO_SLUG})`,
+    iconKey: 'github'
   },
   {
     id: 'releases',
-    label: '版本发布',
+    label: '更新日志',
+    meta: 'Releases',
     url: GITHUB_RELEASES_URL,
     tooltip: '查看 GitHub 历史版本与更新日志',
     iconKey: 'releases'
+  },
+  {
+    id: 'issues',
+    label: '问题与建议',
+    meta: 'Issues',
+    url: GITHUB_ISSUES_URL,
+    tooltip: '前往 GitHub 提交 Bug 反馈或功能建议',
+    iconKey: 'issues'
   }
 ];
