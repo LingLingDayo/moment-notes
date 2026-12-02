@@ -89,7 +89,8 @@ const recorderTooltip = `点击后按下新的键盘或鼠标按键。
     background-color 0.2s ease,
     border-color 0.2s ease,
     box-shadow 0.2s ease,
-    color 0.2s ease;
+    color 0.2s ease,
+    transform 0.18s cubic-bezier(0.2, 0, 0, 1);
 
   &:hover,
   &:focus-visible {
@@ -98,6 +99,10 @@ const recorderTooltip = `点击后按下新的键盘或鼠标按键。
 
   &:focus-visible {
     box-shadow: 0 0 0 2px var(--accent-light);
+  }
+
+  &:active {
+    transform: scale(0.985);
   }
 
   &.recording {

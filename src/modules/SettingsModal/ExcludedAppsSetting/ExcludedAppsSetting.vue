@@ -234,12 +234,20 @@ const {
   font-weight: 500;
   line-height: 14px;
   cursor: pointer;
-  transition: background-color $transition-fast, border-color $transition-fast, color $transition-fast;
+  transition:
+    background-color $transition-fast,
+    border-color $transition-fast,
+    color $transition-fast,
+    transform 0.18s cubic-bezier(0.2, 0, 0, 1);
 
   &:hover {
     background: var(--btn-hover-bg);
     color: var(--text-primary);
     border-color: var(--btn-hover-border);
+  }
+
+  &:active {
+    transform: scale(0.985);
   }
 
   &.active {
@@ -398,11 +406,18 @@ const {
   color: var(--text-muted);
   font-size: 11.5px;
   cursor: pointer;
-  transition: background-color $transition-fast, color $transition-fast;
+  transition:
+    background-color $transition-fast,
+    color $transition-fast,
+    transform 0.18s cubic-bezier(0.2, 0, 0, 1);
 
   &:hover {
     background: var(--danger-hover-bg, rgba(239, 68, 68, 0.1));
     color: var(--danger-color, #ef4444);
+  }
+
+  &:active {
+    transform: scale(0.985);
   }
 
   .clear-icon {
@@ -495,11 +510,18 @@ const {
   color: var(--text-muted);
   cursor: pointer;
   flex-shrink: 0;
-  transition: background-color $transition-fast, color $transition-fast;
+  transition:
+    background-color $transition-fast,
+    color $transition-fast,
+    transform 0.18s cubic-bezier(0.2, 0, 0, 1);
 
   &:hover {
     background: var(--danger-hover-bg, rgba(239, 68, 68, 0.1));
     color: var(--danger-color, #ef4444);
+  }
+
+  &:active {
+    transform: scale(0.985);
   }
 
   .remove-icon {

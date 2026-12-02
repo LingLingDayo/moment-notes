@@ -323,12 +323,17 @@ watch(
     opacity $transition-fast,
     background-color $transition-fast,
     border-color $transition-fast,
-    color $transition-fast;
+    color $transition-fast,
+    transform 0.18s cubic-bezier(0.2, 0, 0, 1);
 
   &:hover:not(:disabled) {
     background: var(--btn-hover-bg);
     color: var(--btn-hover-color);
     border-color: var(--btn-hover-border);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.985);
   }
 
   &:disabled {
@@ -405,7 +410,8 @@ watch(
     opacity $transition-fast,
     background-color $transition-fast,
     border-color $transition-fast,
-    color $transition-fast;
+    color $transition-fast,
+    transform 0.18s cubic-bezier(0.2, 0, 0, 1);
 
   &:hover:not(:disabled) {
     background: var(--btn-hover-bg, rgba(255, 255, 255, 0.08));
@@ -419,6 +425,10 @@ watch(
     color: var(--accent-color);
     border-color: rgba(99, 102, 241, 0.25);
     font-weight: 600;
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.985);
   }
 
   &:disabled {

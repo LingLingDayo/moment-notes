@@ -51,6 +51,10 @@ const toggle = () => {
   cursor: pointer;
   user-select: none;
   padding: 4px 0;
+
+  &:active .switch-track {
+    transform: scale(0.985);
+  }
 }
 
 .switch-track {
@@ -66,7 +70,8 @@ const toggle = () => {
   transition:
     background-color 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
     border-color 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 0.2s ease;
+    box-shadow 0.2s ease,
+    transform 0.18s cubic-bezier(0.2, 0, 0, 1);
 
   &:hover {
     background: var(--btn-hover-bg, rgba(255, 255, 255, 0.08));

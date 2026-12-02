@@ -152,11 +152,18 @@ const emit = defineEmits<{
   color: var(--text-secondary);
   cursor: pointer;
   flex-shrink: 0;
-  transition: background-color $transition-fast, color $transition-fast;
+  transition:
+    background-color $transition-fast,
+    color $transition-fast,
+    transform 0.18s cubic-bezier(0.2, 0, 0, 1);
 
   &:hover:not(:disabled) {
     background: var(--btn-hover-bg);
     color: var(--text-primary);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.985);
   }
 
   &:disabled {
