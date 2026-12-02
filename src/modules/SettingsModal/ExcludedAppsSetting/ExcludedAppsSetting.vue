@@ -9,6 +9,9 @@ defineProps<{
   item: SettingItem;
 }>();
 
+const captureTooltip = `点击后切到目标游戏或软件窗口，会自动识别并添加。
+部分游戏桌面图标只是启动器；若进游戏后热键仍会触发，请在进入游戏画面后再次使用「切窗口识别」添加游戏本体。`;
+
 const {
   excludedApps,
   triggerEnabled,
@@ -53,18 +56,18 @@ const {
           @click="togglePicker"
         >
           <Monitor class="btn-icon" />
-          <span>选择运行中应用</span>
+          <span>运行中应用</span>
         </button>
 
         <button
           type="button"
           class="add-btn"
           :class="{ active: isCapturing }"
-          data-tooltip="点击后切到目标游戏或软件窗口，会自动识别并添加"
+          :data-tooltip="isCapturing ? '再次点击取消识别' : captureTooltip"
           @click="startCapture"
         >
           <Crosshair class="btn-icon" />
-          <span>{{ isCapturing ? '正在识别（点击取消）' : '切窗口识别' }}</span>
+          <span>{{ isCapturing ? '取消识别' : '切窗口识别' }}</span>
         </button>
 
         <button
@@ -74,7 +77,7 @@ const {
           @click="pickFromFiles"
         >
           <FolderOpen class="btn-icon" />
-          <span>选程序 / 快捷方式</span>
+          <span>选择程序</span>
         </button>
 
         <button
@@ -93,7 +96,7 @@ const {
       <div v-if="isCapturing" class="capture-banner" role="status">
         <span class="pulse-dot"></span>
         <span class="capture-text">
-          请现在切换到你想屏蔽的软件或游戏窗口，停留片刻即可自动识别…
+          请切换到要屏蔽的窗口，停留片刻自动识别…
         </span>
         <button type="button" class="banner-cancel-btn" @click="cancelCapture">
           取消
@@ -134,7 +137,9 @@ const {
       <!-- 已屏蔽应用列表 -->
       <div class="excluded-list-card">
         <div class="list-header">
-          <span class="list-count">已屏蔽应用（{{ excludedApps.length }}）</span>
+          <span class="list-count">
+            已屏蔽应用<template v-if="excludedApps.length > 0">（{{ excludedApps.length }}）</template>
+          </span>
           <button
             v-if="excludedApps.length > 0"
             type="button"
@@ -149,7 +154,7 @@ const {
 
         <div v-if="excludedApps.length === 0" class="empty-state">
           <ShieldOff class="empty-icon" />
-          <span>暂无屏蔽应用，全局快捷键会在所有程序中生效</span>
+          <span>暂无屏蔽应用，快捷键对所有程序生效</span>
         </div>
 
         <TransitionGroup v-else name="rule-list" tag="div" class="rule-list">
@@ -184,10 +189,6 @@ const {
           </div>
         </TransitionGroup>
       </div>
-
-      <div class="gamer-tip">
-        提示：部分游戏桌面图标只是启动器，若进游戏后热键仍会触发，可在进入游戏画面后使用「切窗口识别」添加游戏本体。
-      </div>
     </div>
   </SettingWrapper>
 </template>
@@ -196,7 +197,7 @@ const {
 .excluded-apps-editor {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
   margin-top: 4px;
 
@@ -231,6 +232,7 @@ const {
   color: var(--text-secondary);
   font-size: 12px;
   font-weight: 500;
+  line-height: 14px;
   cursor: pointer;
   transition: background-color $transition-fast, border-color $transition-fast, color $transition-fast;
 
@@ -248,6 +250,7 @@ const {
   }
 
   .btn-icon {
+    display: block;
     width: 14px;
     height: 14px;
     flex-shrink: 0;
@@ -258,7 +261,7 @@ const {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
+  padding: 7px 12px;
   border-radius: $radius-lg;
   background: var(--accent-light);
   border: 1px solid rgba(99, 102, 241, 0.3);
@@ -291,6 +294,9 @@ const {
   flex: 1;
   min-width: 0;
   line-height: 1.45;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .banner-cancel-btn {
@@ -513,9 +519,4 @@ const {
   transform: translateY(-4px);
 }
 
-.gamer-tip {
-  font-size: 11px;
-  line-height: 1.5;
-  color: var(--text-muted);
-}
 </style>
