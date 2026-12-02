@@ -11,6 +11,7 @@ import NoteCardFooter from './NoteCardFooter.vue';
 import { createSelectionAutoCopy } from './selectionAutoCopy';
 import { createDoubleClickSelectionGuard } from './doubleClickSelection';
 import { executeDoubleClickNoteAction } from '../../domain/noteInteractions/DoubleClickNoteActionRegistry';
+import { resolveNoteDoubleClickAction } from '../../domain/noteInteractions/resolveNoteDoubleClickAction';
 import { resolveDoubleClickPasteText } from '../../domain/noteInteractions/resolveDoubleClickPasteText';
 import {
   extractMarkdownOutline,
@@ -199,7 +200,7 @@ const doubleClickSelection = createDoubleClickSelectionGuard({
 
 const handleCardMousedown = doubleClickSelection.handleMousedown;
 
-const handleDoubleClick = () => {
+const handleDoubleClick = (event: MouseEvent) => {
   if (isEditing.value) return;
 
   const textToPaste = resolveDoubleClickPasteText(
@@ -207,7 +208,12 @@ const handleDoubleClick = () => {
     props.note.content
   );
 
-  executeDoubleClickNoteAction(store.doubleClickNoteAction, {
+  const action = resolveNoteDoubleClickAction(event, {
+    defaultAction: uiStore.doubleClickNoteAction,
+    ctrlAction: uiStore.ctrlDoubleClickNoteAction
+  });
+
+  executeDoubleClickNoteAction(action, {
     copyAndPaste: () => {
       // 撤销可能挂起的划词复制并清除残留选区，保证剪贴板最终是本次要粘贴的文本
       selectionAutoCopy.suppressDoubleClickSelection();

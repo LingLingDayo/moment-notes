@@ -4,6 +4,7 @@ import {
   APP_SETTINGS_MAP,
   getSettingDefinition,
   ENABLE_AUTO_COPY_SELECTION_SETTING,
+  CTRL_DOUBLE_CLICK_NOTE_ACTION_SETTING,
   GRID_COLUMNS_SETTING,
   MARKDOWN_OUTLINE_EXPANDED_SETTING,
   MIN_NOTE_WIDTH_SETTING,
@@ -22,6 +23,13 @@ describe('AppSettingRegistry 领域设置注册表', () => {
       expect(APP_SETTINGS_MAP.get(def.key)).toBe(def);
       expect(getSettingDefinition(def.key)).toBe(def);
     }
+  });
+
+  it('Ctrl+双击 动作设置应纳入注册表并由 Codec 兜底默认值', () => {
+    const definition = getSettingDefinition('ctrlDoubleClickNoteAction');
+    expect(definition).toBe(CTRL_DOUBLE_CLICK_NOTE_ACTION_SETTING);
+    expect(resolveSettingValue(definition!, 'invalid')).toBe('fullscreen');
+    expect(resolveSettingValue(definition!, 'edit')).toBe('edit');
   });
 
   it('ENABLE_AUTO_COPY_SELECTION_SETTING 正确编解码', () => {

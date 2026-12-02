@@ -414,8 +414,6 @@ export const useStickyNotesStore = defineStore('stickyNotes', () => {
     setDefaultNoteType: uiStore.setDefaultNoteType,
     defaultEditMode: toRef(uiStore, 'defaultEditMode'),
     setDefaultEditMode: uiStore.setDefaultEditMode,
-    doubleClickNoteAction: toRef(uiStore, 'doubleClickNoteAction'),
-    setDoubleClickNoteAction: uiStore.setDoubleClickNoteAction,
     superPanelDefaultCategory: toRef(uiStore, 'superPanelDefaultCategory'),
     setSuperPanelDefaultCategory: uiStore.setSuperPanelDefaultCategory,
     startPageMode: toRef(uiStore, 'startPageMode'),

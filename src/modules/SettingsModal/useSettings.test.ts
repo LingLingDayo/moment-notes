@@ -6,6 +6,10 @@ import { useStickyNotesStore } from '@stores/stickyNotes';
 import { useUiStore } from '@stores/uiStore';
 import { storage } from '@utils/storage';
 import { ENABLE_AUTO_COPY_SELECTION_SETTING } from '../../domain/settings/AppSettingRegistry';
+import {
+  DOUBLE_CLICK_NOTE_ACTIONS,
+  CTRL_DOUBLE_CLICK_NOTE_ACTION_SETTING
+} from '../../domain/noteInteractions/DoubleClickNoteActionRegistry';
 
 vi.mock('./AboutPanel.vue', () => ({ default: {} }));
 
@@ -60,8 +64,45 @@ describe('useSettings 设置项双向绑定 Hook', () => {
   });
 
   it('SETTINGS_SCHEMA 不再包含已移除的快捷操作与快捷操作指南板块', () => {
-    const itemKeys = SETTINGS_SCHEMA.flatMap(group => group.items.map(item => item.key));
+    const itemKeys = SETTINGS_SCHEMA.flatMap(group => [
+      ...group.items.map(item => item.key),
+      ...(group.sections ?? []).flatMap(section => section.items.map(item => item.key))
+    ]);
     expect(itemKeys).not.toContain('quickActions');
     expect(itemKeys).not.toContain('shortcutTips');
+  });
+
+  it('快捷设置页应包含「快捷操作」板块并收纳两种双击动作', () => {
+    const shortcuts = SETTINGS_SCHEMA.find(group => group.id === 'shortcuts');
+    const section = shortcuts?.sections?.find(item => item.title === '快捷操作');
+    expect(section).toBeDefined();
+
+    const keys = section?.items.map(item => item.key) ?? [];
+    expect(keys).toEqual([
+      'doubleClickNoteAction',
+      CTRL_DOUBLE_CLICK_NOTE_ACTION_SETTING.key
+    ]);
+    expect(section?.items.every(item => !item.label.includes('响应动作'))).toBe(true);
+
+    const generalKeys = SETTINGS_SCHEMA
+      .find(group => group.id === 'general')?.items.map(item => item.key) ?? [];
+    expect(generalKeys).not.toContain('doubleClickNoteAction');
+
+    const ctrlItem = section?.items.find(item => item.key === CTRL_DOUBLE_CLICK_NOTE_ACTION_SETTING.key);
+    expect(ctrlItem?.default).toBe('fullscreen');
+    const options = Array.isArray(ctrlItem?.options) ? ctrlItem.options : [];
+    expect(options.map(option => option.value)).toEqual(DOUBLE_CLICK_NOTE_ACTIONS.map(action => action.id));
+  });
+
+  it('Ctrl+双击 动作可读写并独立落盘', () => {
+    const { getSettingValue } = useSettings();
+    const uiStore = useUiStore();
+    const ctrlRef = getSettingValue(CTRL_DOUBLE_CLICK_NOTE_ACTION_SETTING.key);
+
+    expect(ctrlRef.value).toBe('fullscreen');
+    ctrlRef.value = 'edit';
+    expect(uiStore.ctrlDoubleClickNoteAction).toBe('edit');
+    expect(storage.getItem(CTRL_DOUBLE_CLICK_NOTE_ACTION_SETTING.storageKey)).toBe('edit');
+    expect(uiStore.doubleClickNoteAction).toBe('copyAndPaste');
   });
 });

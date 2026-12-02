@@ -2,7 +2,8 @@ import { markRaw } from 'vue';
 import { Sun, Moon, Columns, Settings, Database, Info, Keyboard, AppWindow } from '@lucide/vue';
 import {
   DOUBLE_CLICK_NOTE_ACTIONS,
-  DOUBLE_CLICK_NOTE_ACTION_SETTING
+  DOUBLE_CLICK_NOTE_ACTION_SETTING,
+  CTRL_DOUBLE_CLICK_NOTE_ACTION_SETTING
 } from '../../domain/noteInteractions/DoubleClickNoteActionRegistry';
 import {
   EXCLUDED_APPS_SETTING,
@@ -93,12 +94,20 @@ export interface SettingItem {
   hideHeader?: boolean;
 }
 
+/** 设置页内的二级板块；未声明 sections 的分组沿用扁平 items 渲染 */
+export interface SettingSection {
+  id: string;
+  title: string;
+  items: SettingItem[];
+}
+
 export interface SettingGroup {
   id: string;
   title: string;
   tabTitle?: string;
   icon?: any;
   items: SettingItem[];
+  sections?: SettingSection[];
   visible?: boolean | ((store: any) => boolean);
 }
 
@@ -116,6 +125,13 @@ export function evaluateVisibility(
   }
   return !!visible;
 }
+
+/** 双击系列手势共用注册表派生的下拉选项，避免两处维护动作清单 */
+const noteDoubleClickActionOptions: SettingOption[] = DOUBLE_CLICK_NOTE_ACTIONS.map(action => ({
+  label: action.label,
+  value: action.id,
+  tooltip: 'tooltip' in action ? action.tooltip : undefined
+}));
 
 export const SETTINGS_SCHEMA: SettingGroup[] = [
   {
@@ -169,19 +185,6 @@ export const SETTINGS_SCHEMA: SettingGroup[] = [
         type: 'switch',
         desc: '开启后，在浏览便签时划词选中文本即可自动复制到剪贴板。',
         default: true
-      },
-      {
-        key: 'doubleClickNoteAction',
-        label: '双击便签响应动作',
-        type: 'select',
-        desc: '设置双击便签卡片时触发的操作。',
-        default: DOUBLE_CLICK_NOTE_ACTION_SETTING.defaultValue,
-        controlWidth: '240px',
-        options: DOUBLE_CLICK_NOTE_ACTIONS.map(action => ({
-          label: action.label,
-          value: action.id,
-          tooltip: 'tooltip' in action ? action.tooltip : undefined
-        }))
       },
       {
         key: 'skipDeleteConfirm',
@@ -399,6 +402,32 @@ export const SETTINGS_SCHEMA: SettingGroup[] = [
         type: 'shortcut',
         tooltip: '在编辑便签内容时，取消修改并退出编辑状态',
         controlWidth: '80%'
+      }
+    ],
+    sections: [
+      {
+        id: 'quick-actions',
+        title: '快捷操作',
+        items: [
+          {
+            key: DOUBLE_CLICK_NOTE_ACTION_SETTING.key,
+            label: '双击便签',
+            type: 'select',
+            desc: '设置双击便签卡片时触发的操作。',
+            default: DOUBLE_CLICK_NOTE_ACTION_SETTING.defaultValue,
+            controlWidth: '240px',
+            options: noteDoubleClickActionOptions
+          },
+          {
+            key: CTRL_DOUBLE_CLICK_NOTE_ACTION_SETTING.key,
+            label: 'Ctrl + 双击便签',
+            type: 'select',
+            desc: '设置按住 Ctrl（macOS 为 ⌘）双击便签卡片时触发的操作，与双击动作互不干扰。',
+            default: CTRL_DOUBLE_CLICK_NOTE_ACTION_SETTING.defaultValue,
+            controlWidth: '240px',
+            options: noteDoubleClickActionOptions
+          }
+        ]
       }
     ]
   },

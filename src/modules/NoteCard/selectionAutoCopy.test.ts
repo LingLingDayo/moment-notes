@@ -167,6 +167,12 @@ describe('NoteCard 双击动作链路回归护栏', () => {
     expect(source).toContain('if (props.note.isDeleted) return;');
   });
 
+  it('Ctrl+双击 应由领域决策函数选择独立动作', () => {
+    expect(source).toContain('resolveNoteDoubleClickAction(event,');
+    expect(source).toContain('defaultAction: uiStore.doubleClickNoteAction');
+    expect(source).toContain('ctrlAction: uiStore.ctrlDoubleClickNoteAction');
+  });
+
   it('卡片交互逻辑已抽离且组件仍严格守住 600 行红线', () => {
     expect(source.split('\n').length).toBeLessThan(600);
     expect(source).not.toContain('getContainerSelectedText');
