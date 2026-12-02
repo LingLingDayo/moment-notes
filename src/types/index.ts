@@ -67,6 +67,7 @@ export interface AppSettings {
   enableImmersiveFullscreen?: boolean;
   markdownOutlineExpanded?: boolean;
   doubleClickNoteAction?: DoubleClickNoteAction;
+  ctrlDoubleClickNoteAction?: DoubleClickNoteAction;
   superPanelDefaultCategory?: string;
   startPageMode?: 'last' | 'default';
   enableHoverAnimation?: boolean;

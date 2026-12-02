@@ -22,6 +22,7 @@ export const getCurrentSettings = (
     defaultNoteType: uiStore.defaultNoteType,
     defaultEditMode: uiStore.defaultEditMode,
     doubleClickNoteAction: uiStore.doubleClickNoteAction,
+    ctrlDoubleClickNoteAction: uiStore.ctrlDoubleClickNoteAction,
     superPanelDefaultCategory: uiStore.superPanelDefaultCategory,
     startPageMode: uiStore.startPageMode,
     enableHoverAnimation: uiStore.enableHoverAnimation,

@@ -15,6 +15,7 @@ import {
   DEFAULT_NOTE_TYPE_SETTING,
   DEFAULT_EDIT_MODE_SETTING,
   DOUBLE_CLICK_NOTE_ACTION_SETTING,
+  CTRL_DOUBLE_CLICK_NOTE_ACTION_SETTING,
   SUPER_PANEL_DEFAULT_CATEGORY_SETTING,
   START_PAGE_MODE_SETTING,
   ENABLE_HOVER_ANIMATION_SETTING,
@@ -204,6 +205,14 @@ export const useUiStore = defineStore('uiStore', () => {
     doubleClickNoteAction.value = settingRepository.set(DOUBLE_CLICK_NOTE_ACTION_SETTING, val);
   };
 
+  const ctrlDoubleClickNoteAction = ref<DoubleClickNoteAction>(
+    settingRepository.get(CTRL_DOUBLE_CLICK_NOTE_ACTION_SETTING)
+  );
+
+  const setCtrlDoubleClickNoteAction = (val: DoubleClickNoteAction) => {
+    ctrlDoubleClickNoteAction.value = settingRepository.set(CTRL_DOUBLE_CLICK_NOTE_ACTION_SETTING, val);
+  };
+
   const superPanelDefaultCategory = ref<string>(settingRepository.get(SUPER_PANEL_DEFAULT_CATEGORY_SETTING));
 
   const setSuperPanelDefaultCategory = (val: string) => {
@@ -309,6 +318,7 @@ export const useUiStore = defineStore('uiStore', () => {
     defaultNoteType.value = settingRepository.get(DEFAULT_NOTE_TYPE_SETTING);
     defaultEditMode.value = settingRepository.get(DEFAULT_EDIT_MODE_SETTING);
     doubleClickNoteAction.value = settingRepository.get(DOUBLE_CLICK_NOTE_ACTION_SETTING);
+    ctrlDoubleClickNoteAction.value = settingRepository.get(CTRL_DOUBLE_CLICK_NOTE_ACTION_SETTING);
     superPanelDefaultCategory.value = settingRepository.get(SUPER_PANEL_DEFAULT_CATEGORY_SETTING);
     startPageMode.value = settingRepository.get(START_PAGE_MODE_SETTING);
     enableHoverAnimation.value = settingRepository.get(ENABLE_HOVER_ANIMATION_SETTING);
@@ -356,6 +366,9 @@ export const useUiStore = defineStore('uiStore', () => {
         break;
       case 'doubleClickNoteAction':
         setDoubleClickNoteAction(val as DoubleClickNoteAction);
+        break;
+      case 'ctrlDoubleClickNoteAction':
+        setCtrlDoubleClickNoteAction(val as DoubleClickNoteAction);
         break;
       case 'superPanelDefaultCategory':
         setSuperPanelDefaultCategory(val as string);
@@ -422,6 +435,8 @@ export const useUiStore = defineStore('uiStore', () => {
     setDefaultEditMode,
     doubleClickNoteAction,
     setDoubleClickNoteAction,
+    ctrlDoubleClickNoteAction,
+    setCtrlDoubleClickNoteAction,
     superPanelDefaultCategory,
     setSuperPanelDefaultCategory,
     startPageMode,

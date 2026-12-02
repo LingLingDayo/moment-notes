@@ -62,6 +62,31 @@ describe('uiStore 持久化与规范单测', () => {
     expect(storeMap.get('sticky_notes_double_click_note_action')).toBe('copyAndPaste');
   });
 
+  it('ctrlDoubleClickNoteAction 默认应为 fullscreen 且与普通双击动作独立持久化', () => {
+    const uiStore = useUiStore();
+    expect(uiStore.ctrlDoubleClickNoteAction).toBe('fullscreen');
+
+    uiStore.setSetting('ctrlDoubleClickNoteAction', 'edit');
+    expect(uiStore.ctrlDoubleClickNoteAction).toBe('edit');
+    expect(uiStore.doubleClickNoteAction).toBe('copyAndPaste');
+    expect(globalThis.localStorage.getItem('sticky_notes_ctrl_double_click_note_action')).toBe('edit');
+
+    uiStore.setCtrlDoubleClickNoteAction('invalid' as any);
+    expect(uiStore.ctrlDoubleClickNoteAction).toBe('fullscreen');
+    expect(globalThis.localStorage.getItem('sticky_notes_ctrl_double_click_note_action')).toBe('fullscreen');
+  });
+
+  it('loadSettings 应同时恢复两种双击动作', () => {
+    storeMap.set('sticky_notes_double_click_note_action', 'edit');
+    storeMap.set('sticky_notes_ctrl_double_click_note_action', 'delete');
+
+    const uiStore = useUiStore();
+    uiStore.loadSettings();
+
+    expect(uiStore.doubleClickNoteAction).toBe('edit');
+    expect(uiStore.ctrlDoubleClickNoteAction).toBe('delete');
+  });
+
   it('skipDeleteConfirm 默认应为 false 并支持变更持久化', () => {
     const uiStore = useUiStore();
     expect(uiStore.skipDeleteConfirm).toBe(false);
