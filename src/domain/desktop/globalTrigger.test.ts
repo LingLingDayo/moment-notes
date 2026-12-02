@@ -142,6 +142,16 @@ describe('formatTriggerSeconds', () => {
   ])('%i ms → %s', (ms, expected) => {
     expect(formatTriggerSeconds(ms)).toBe(expected);
   });
+
+  it.each([
+    [200, '0.20s'],
+    [450, '0.45s'],
+    [500, '0.50s'],
+    [1000, '1.00s'],
+    [0, '0.00s']
+  ])('fixed 模式下 %i ms → %s', (ms, expected) => {
+    expect(formatTriggerSeconds(ms, { fixed: true })).toBe(expected);
+  });
 });
 
 describe('formatGlobalTrigger', () => {

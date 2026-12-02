@@ -49,7 +49,7 @@ const FIELDS = {
       min: TRIGGER_HOLD_MS_MIN,
       max: TRIGGER_HOLD_MS_MAX,
       step: TRIGGER_HOLD_MS_STEP,
-      formatValue: formatTriggerSeconds
+      formatValue: (value: number) => formatTriggerSeconds(value, { fixed: true })
     }
   }
 } satisfies Record<string, SettingItem>;

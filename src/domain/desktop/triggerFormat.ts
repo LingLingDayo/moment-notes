@@ -24,10 +24,13 @@ export const getTriggerComboParts = (trigger: GlobalTrigger): string[] => [
   getTriggerInputLabel(trigger.input)
 ];
 
-/** 将毫秒格式化为秒文案，最多保留 2 位小数并去掉末尾多余的 0，例如 `500 -> '0.5s'`、`250 -> '0.25s'`、`1000 -> '1s'` */
-export const formatTriggerSeconds = (ms: number): string => {
+/**
+ * 将毫秒格式化为秒文案，最多保留 2 位小数。
+ * 默认去掉末尾多余的 0（例如 `500 -> '0.5s'`、`1000 -> '1s'`）；`fixed: true` 时固定保留两位小数（例如 `0.50s`、`1.00s`）。
+ */
+export const formatTriggerSeconds = (ms: number, options?: { fixed?: boolean }): string => {
   const seconds = Math.round(ms / 10) / 100 || 0;
-  return `${seconds}s`;
+  return `${options?.fixed ? seconds.toFixed(2) : seconds}s`;
 };
 
 /** 触发方式的补充说明；"按下"是默认方式，不需要说明，返回空字符串 */
