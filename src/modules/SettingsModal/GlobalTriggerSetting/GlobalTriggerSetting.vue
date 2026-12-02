@@ -41,7 +41,7 @@ const FIELDS = {
   gesture: { key: 'globalTrigger.gesture', label: '触发方式', type: 'button-group' },
   holdMs: {
     key: 'globalTrigger.holdMs',
-    label: '长按时长（秒）',
+    label: '长按时长',
     type: 'slider',
     desc: '按住达到此时长才会触发；提前松开或移动鼠标不会触发。',
     default: TRIGGER_HOLD_MS_DEFAULT,
