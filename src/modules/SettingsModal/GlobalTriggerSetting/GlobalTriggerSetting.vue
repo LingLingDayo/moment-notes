@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { RotateCcw } from '@lucide/vue';
 import {
   TRIGGER_GESTURES,
@@ -30,20 +30,19 @@ const FIELDS = {
     key: 'globalTrigger.modifiers',
     label: '修饰键',
     type: 'button-group',
-    desc: '需要和主键同时按住的键，可以多选，也可以不选。'
+    tooltip: '需要和主键同时按住，可多选或不选。'
   },
   input: {
     key: 'globalTrigger.input',
     label: '主键',
-    type: 'button-group',
-    desc: '键盘按键或鼠标按键。点击下方区域后，直接按一下想用的键即可。'
+    type: 'button-group'
   },
   gesture: { key: 'globalTrigger.gesture', label: '触发方式', type: 'button-group' },
   holdMs: {
     key: 'globalTrigger.holdMs',
     label: '长按时长（毫秒）',
     type: 'slider',
-    desc: '按住达到这个时长才会触发。期间松开，或鼠标移动了一段距离（例如在拖动选择文字），都不会触发。',
+    desc: '按住达到此时长才会触发；提前松开或移动鼠标不会触发。',
     default: TRIGGER_HOLD_MS_DEFAULT,
     props: { min: TRIGGER_HOLD_MS_MIN, max: TRIGGER_HOLD_MS_MAX, step: TRIGGER_HOLD_MS_STEP }
   }
@@ -66,6 +65,11 @@ const {
 } = useGlobalTriggerEditor();
 
 const summaryRef = ref<HTMLElement | null>(null);
+const switchTooltip = computed(() => {
+  const state = `${status.value.text}${status.value.detail ? `：${status.value.detail}` : ''}`;
+  const action = draft.value.enabled ? '点击停用全局快捷键' : '点击启用全局快捷键';
+  return `${state}\n${action}`;
+});
 
 // 出错原因显示在顶部的摘要卡片里；在下方修改导致出错时卡片可能已滚出视野，把它带回来
 watch(
@@ -99,7 +103,7 @@ watch(
               class="summary-switch"
               :model-value="draft.enabled"
               :item="FIELDS.enabled"
-              :data-tooltip="draft.enabled ? '停用全局快捷键' : '启用全局快捷键'"
+              :data-tooltip="switchTooltip"
               @update:model-value="setEnabled"
             />
             <button
@@ -114,7 +118,7 @@ watch(
           </div>
         </div>
 
-        <div class="summary-status" role="status">
+        <div v-if="status.tone === 'error'" class="summary-status" role="status">
           <span class="status-dot"></span>
           <span class="status-text">{{ status.text }}</span>
           <span v-if="status.detail" class="status-detail">{{ status.detail }}</span>
@@ -187,7 +191,7 @@ watch(
 .trigger-editor {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
   width: 100%;
   margin-top: 4px;
 }
@@ -369,7 +373,7 @@ watch(
 .trigger-fields {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
   transition: opacity $transition-normal;
 
   &.inactive {
@@ -380,7 +384,7 @@ watch(
 .option-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
 }
 

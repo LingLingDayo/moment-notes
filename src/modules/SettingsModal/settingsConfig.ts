@@ -451,7 +451,7 @@ export const SETTINGS_SCHEMA: SettingGroup[] = [
         key: GLOBAL_TRIGGER_SETTING.key,
         label: '全局唤起快捷键',
         type: 'component',
-        desc: '在任何程序里按下它，都能立刻显示或收起便签窗口。除了键盘组合键，也可以用鼠标按键（含侧键），并支持长按和双击。',
+        desc: '在任意程序中显示或收起便签窗口，支持键盘、鼠标及侧键。',
         component: markRaw(GlobalTriggerSetting),
         visible: availableOnCurrentPlatform(GLOBAL_TRIGGER_SETTING)
       },
@@ -459,7 +459,7 @@ export const SETTINGS_SCHEMA: SettingGroup[] = [
         key: EXCLUDED_APPS_SETTING.key,
         label: '屏蔽应用名单',
         type: 'component',
-        desc: '当以下软件或游戏处于最前方时，将自动暂停全局唤起快捷键，避免与软件或游戏自带按键冲突。',
+        desc: '这些软件或游戏位于前台时，暂停全局唤起快捷键。',
         component: markRaw(ExcludedAppsSetting),
         visible: availableOnCurrentPlatform(EXCLUDED_APPS_SETTING)
       },
@@ -467,7 +467,7 @@ export const SETTINGS_SCHEMA: SettingGroup[] = [
         key: HIDE_ON_BLUR_SETTING.key,
         label: '失去焦点时自动隐藏',
         type: 'switch',
-        desc: '点击其他窗口或桌面时自动收起便签窗口。和全局唤起快捷键搭配使用：需要时一键唤出，用完点别处即收起。',
+        desc: '切换到其他窗口或桌面时，自动收起便签窗口。',
         default: HIDE_ON_BLUR_SETTING.defaultValue,
         visible: availableOnCurrentPlatform(HIDE_ON_BLUR_SETTING)
       }
@@ -476,7 +476,7 @@ export const SETTINGS_SCHEMA: SettingGroup[] = [
   {
     id: 'about',
     title: '关于拾光便签',
-    tabTitle: '关于插件',
+    tabTitle: '关于应用',
     icon: markRaw(Info),
     items: [
       {

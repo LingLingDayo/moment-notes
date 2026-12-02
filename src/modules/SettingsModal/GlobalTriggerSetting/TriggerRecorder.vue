@@ -31,6 +31,9 @@ const recordingText = computed(() => {
   if (heldModifiers.value.length === 0) return '请按下键盘按键，或在此处按下鼠标按键';
   return `${heldModifiers.value.map(getTriggerModifierLabel).join(' + ')} + …`;
 });
+
+const recorderTooltip = `点击后按下新的键盘或鼠标按键。
+支持左键、右键、中键和侧键，可同时按住修饰键；单独按下修饰键会将其设为主键。按 Esc 或点击区域外取消。`;
 </script>
 
 <template>
@@ -40,7 +43,7 @@ const recordingText = computed(() => {
       type="button"
       class="recorder-zone"
       :class="{ recording: isRecording }"
-      :data-tooltip="isRecording ? undefined : '点击后按下新的按键或鼠标按键'"
+      :data-tooltip="isRecording ? undefined : recorderTooltip"
       @click="start"
     >
       <Transition name="recorder-swap" mode="out-in">
@@ -57,15 +60,6 @@ const recordingText = computed(() => {
         </span>
       </Transition>
     </button>
-
-    <div class="recorder-tip-wrap" :class="{ open: isRecording }">
-      <div class="recorder-tip">
-        <p class="recorder-tip-text">
-          支持鼠标左键、右键、中键和两个侧键，可以同时按住修饰键。只按一下修饰键（如 Ctrl）会把它本身设为主键。按 Esc
-          或点击区域外取消。
-        </p>
-      </div>
-    </div>
   </div>
 </template>
 
@@ -92,7 +86,6 @@ const recordingText = computed(() => {
   user-select: none;
   box-sizing: border-box;
   transition:
-    height 0.25s ease,
     background-color 0.2s ease,
     border-color 0.2s ease,
     box-shadow 0.2s ease,
@@ -107,9 +100,7 @@ const recordingText = computed(() => {
     box-shadow: 0 0 0 2px var(--accent-light);
   }
 
-  // 录制时把区域拉高，方便用鼠标按键点中
   &.recording {
-    height: 64px;
     border-color: var(--accent-color);
     border-style: dashed;
     box-shadow: 0 0 0 2px var(--accent-light);
@@ -169,34 +160,6 @@ const recordingText = computed(() => {
   padding: 2px 5px;
   border-radius: 4px;
   animation: recorder-pulse 1.5s infinite;
-}
-
-// 用 grid 行高做展开动画，内容高度不固定也能平滑过渡
-.recorder-tip-wrap {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transition:
-    grid-template-rows 0.25s ease,
-    opacity 0.2s ease;
-
-  &.open {
-    grid-template-rows: 1fr;
-    opacity: 1;
-  }
-}
-
-.recorder-tip {
-  min-height: 0;
-  overflow: hidden;
-}
-
-.recorder-tip-text {
-  margin: 0;
-  padding-top: 8px;
-  font-size: 11px;
-  line-height: 1.5;
-  color: var(--text-muted);
 }
 
 .recorder-swap-enter-active,
