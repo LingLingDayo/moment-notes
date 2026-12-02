@@ -1,4 +1,4 @@
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted, getCurrentInstance } from 'vue';
 import { useStickyNotesStore } from '@stores/stickyNotes';
 import { useUiStore } from '@stores/uiStore';
 import { useNoteStore } from '@stores/noteStore';
@@ -98,8 +98,10 @@ export function useSettings() {
     }
   };
 
-  onMounted(() => window.addEventListener('keydown', handleKeyDown));
-  onUnmounted(() => window.removeEventListener('keydown', handleKeyDown));
+  if (getCurrentInstance()) {
+    onMounted(() => window.addEventListener('keydown', handleKeyDown));
+    onUnmounted(() => window.removeEventListener('keydown', handleKeyDown));
+  }
 
   return {
     store,

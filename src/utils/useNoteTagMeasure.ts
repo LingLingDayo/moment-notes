@@ -1,4 +1,4 @@
-import { ref, nextTick, onMounted, onBeforeUnmount, watch, isRef, Ref } from 'vue';
+import { ref, nextTick, onMounted, onBeforeUnmount, watch, isRef, getCurrentInstance, Ref } from 'vue';
 import { Note } from '@type';
 import { useStickyNotesStore } from '@stores/stickyNotes';
 
@@ -224,31 +224,33 @@ export function useNoteTagMeasure(noteOrGetter: Note | Ref<Note> | (() => Note))
     }
   });
 
-  onMounted(() => {
-    if (window.ResizeObserver) {
-      resizeObserver = new ResizeObserver(entries => {
-        for (const entry of entries) {
-          const currentWidth = entry.contentRect.width;
-          if (currentWidth === 0 || (currentWidth === lastWidth && visibleTags.value.length > 0)) {
-            continue;
+  if (getCurrentInstance()) {
+    onMounted(() => {
+      if (window.ResizeObserver) {
+        resizeObserver = new ResizeObserver(entries => {
+          for (const entry of entries) {
+            const currentWidth = entry.contentRect.width;
+            if (currentWidth === 0 || (currentWidth === lastWidth && visibleTags.value.length > 0)) {
+              continue;
+            }
+            calculateVisibleTags();
           }
-          calculateVisibleTags();
+        });
+        const container = measureContainerRef.value;
+        if (container) {
+          resizeObserver.observe(container);
         }
-      });
-      const container = measureContainerRef.value;
-      if (container) {
-        resizeObserver.observe(container);
       }
-    }
-    calculateVisibleTags(true);
-  });
+      calculateVisibleTags(true);
+    });
 
-  onBeforeUnmount(() => {
-    if (resizeObserver) {
-      resizeObserver.disconnect();
-      resizeObserver = null;
-    }
-  });
+    onBeforeUnmount(() => {
+      if (resizeObserver) {
+        resizeObserver.disconnect();
+        resizeObserver = null;
+      }
+    });
+  }
 
   return {
     measureContainerRef,
