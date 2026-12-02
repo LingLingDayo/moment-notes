@@ -1,4 +1,5 @@
-import { BrowserWindow, screen } from 'electron';
+import { app, BrowserWindow, screen } from 'electron';
+import type { WindowActivatorPort } from './winWindowActivator';
 
 export interface MainWindowOptions {
   title: string;
@@ -7,6 +8,7 @@ export interface MainWindowOptions {
   /** 开发模式下的 Vite 地址；为空时加载打包后的 index.html */
   devUrl?: string;
   indexHtmlPath: string;
+  windowActivator?: WindowActivatorPort;
 }
 
 /** 失焦后等这么久再决定是否隐藏，给焦点在本应用内部切换留出时间 */
@@ -30,6 +32,7 @@ export class MainWindowController {
   private lastBlurHideAt = 0;
   private blurTimer: ReturnType<typeof setTimeout> | null = null;
   private topmostRestoreTimer: ReturnType<typeof setTimeout> | null = null;
+  private showSequence = 0;
 
   constructor(private readonly options: MainWindowOptions) {}
 
@@ -52,7 +55,10 @@ export class MainWindowController {
     });
     this.window = win;
 
-    win.once('ready-to-show', () => this.show());
+    win.once('ready-to-show', () => {
+      this.show();
+      this.options.windowActivator?.warmup?.();
+    });
     win.on('blur', () => this.handleBlur());
     win.on('focus', () => {
       this.suspendedUntilFocus = false;
@@ -65,6 +71,7 @@ export class MainWindowController {
       win.hide();
     });
     win.on('closed', () => {
+      this.showSequence += 1;
       this.clearBlurTimer();
       this.clearTopmostTimer();
       this.window = null;
@@ -85,26 +92,39 @@ export class MainWindowController {
   show(): void {
     const win = this.getWindow();
     if (!win) return;
+
+    this.clearBlurTimer();
+    this.clearTopmostTimer();
+    const seq = ++this.showSequence;
+
     if (win.isMinimized()) win.restore();
     this.moveToCursorDisplay(win);
+    if (process.platform === 'darwin') {
+      app.focus({ steal: true });
+    }
 
     // 突破 Windows Foreground Lockout，临时置顶确保穿透其它前台窗口遮挡并夺取焦点
     win.setAlwaysOnTop(true, 'screen-saver');
     win.show();
-    win.focus();
+    this.focusWindowAndWebContents(win);
     win.moveTop();
 
-    this.clearTopmostTimer();
-    this.topmostRestoreTimer = setTimeout(() => {
-      this.topmostRestoreTimer = null;
+    if (win.isFocused() || !this.options.windowActivator) {
+      this.scheduleTopmostRestore();
+      return;
+    }
+
+    void this.options.windowActivator.activate(win).finally(() => {
       const currentWin = this.getWindow();
-      if (currentWin) {
-        currentWin.setAlwaysOnTop(false);
-      }
-    }, TOPMOST_RESTORE_DELAY_MS);
+      if (!currentWin || this.showSequence !== seq || !currentWin.isVisible()) return;
+      this.focusWindowAndWebContents(currentWin);
+      this.scheduleTopmostRestore();
+    });
   }
 
   hide(): void {
+    this.showSequence += 1;
+    this.clearBlurTimer();
     this.clearTopmostTimer();
     const win = this.getWindow();
     if (!win) return;
@@ -156,8 +176,28 @@ export class MainWindowController {
   /** 应用即将退出：之后的关闭不再被拦截成"隐藏" */
   prepareQuit(): void {
     this.quitting = true;
+    this.showSequence += 1;
     this.clearBlurTimer();
     this.clearTopmostTimer();
+  }
+
+  private focusWindowAndWebContents(win: BrowserWindow): void {
+    win.focus();
+    const isDevToolsFocused = win.webContents.isDevToolsOpened() && win.webContents.isDevToolsFocused();
+    if (!isDevToolsFocused) {
+      win.webContents.focus();
+    }
+  }
+
+  private scheduleTopmostRestore(): void {
+    this.clearTopmostTimer();
+    this.topmostRestoreTimer = setTimeout(() => {
+      this.topmostRestoreTimer = null;
+      const currentWin = this.getWindow();
+      if (currentWin) {
+        currentWin.setAlwaysOnTop(false);
+      }
+    }, TOPMOST_RESTORE_DELAY_MS);
   }
 
   private clearTopmostTimer(): void {

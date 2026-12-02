@@ -18,6 +18,9 @@ export type TriggerPauseReason = 'recording' | 'excluded-app';
 export class TriggerService {
   private backend: TriggerBackendInstance | null = null;
   private readonly pauseReasons = new Set<TriggerPauseReason>();
+  private hookSuppressed = false;
+  private hookSuppressTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastAppliedPaused: boolean | null = null;
   /** 串行执行，避免连续修改设置时新旧注册互相抢占同一组按键 */
   private queue: Promise<unknown> = Promise.resolve();
 
@@ -25,6 +28,24 @@ export class TriggerService {
 
   private isPaused(): boolean {
     return this.pauseReasons.size > 0;
+  }
+
+  private resolveBackendPaused(backend: TriggerBackendInstance): boolean {
+    return this.isPaused() || (backend.kind === 'hook' && this.hookSuppressed);
+  }
+
+  private syncBackendPauseState(): void {
+    if (!this.backend) return;
+    const nextPaused = this.resolveBackendPaused(this.backend);
+    if (nextPaused === this.lastAppliedPaused) return;
+    this.lastAppliedPaused = nextPaused;
+    this.backend.setPaused(nextPaused);
+  }
+
+  private clearHookSuppressTimer(): void {
+    if (this.hookSuppressTimer === null) return;
+    clearTimeout(this.hookSuppressTimer);
+    this.hookSuppressTimer = null;
   }
 
   apply(trigger: GlobalTrigger): Promise<TriggerRegistrationResult> {
@@ -35,23 +56,40 @@ export class TriggerService {
 
   /** 按原因设置暂停状态，避免录制快捷键与屏蔽应用之间互相覆盖 */
   setPauseReason(reason: TriggerPauseReason, paused: boolean): void {
-    const wasPaused = this.isPaused();
     if (paused) {
       this.pauseReasons.add(reason);
     } else {
       this.pauseReasons.delete(reason);
     }
-    const nextPaused = this.isPaused();
-    if (wasPaused !== nextPaused) {
-      this.backend?.setPaused(nextPaused);
-    }
+    this.syncBackendPauseState();
   }
 
   setPaused(paused: boolean): void {
     this.setPauseReason('recording', paused);
   }
 
+  /**
+   * 短暂静默全局输入钩子（仅对 hook 后端生效，不影响系统快捷键），
+   * 用于兜底注入按键穿透系统前台锁时防止误触双击/长按判定。
+   */
+  suppressHookBriefly(durationMs: number): void {
+    if (durationMs <= 0) return;
+    this.hookSuppressed = true;
+    if (this.backend?.kind === 'hook') {
+      this.syncBackendPauseState();
+    }
+    this.clearHookSuppressTimer();
+    this.hookSuppressTimer = setTimeout(() => {
+      this.hookSuppressTimer = null;
+      this.hookSuppressed = false;
+      this.syncBackendPauseState();
+    }, durationMs);
+  }
+
   dispose(): void {
+    this.clearHookSuppressTimer();
+    this.hookSuppressed = false;
+    this.lastAppliedPaused = null;
     this.backend?.dispose();
     this.backend = null;
   }
@@ -59,6 +97,7 @@ export class TriggerService {
   private async replaceBackend(trigger: GlobalTrigger): Promise<TriggerRegistrationResult> {
     const previous = this.backend;
     this.backend = null;
+    this.lastAppliedPaused = null;
     // 系统快捷键要先释放，否则重新注册同一组按键会被判定为占用
     if (previous?.kind === 'accelerator') previous.dispose();
 
@@ -66,8 +105,10 @@ export class TriggerService {
       if (!trigger.enabled) return { ok: true, backend: 'none' };
 
       const next = await this.createBackend(trigger);
-      next.setPaused(this.isPaused());
+      const initialPaused = this.resolveBackendPaused(next);
+      next.setPaused(initialPaused);
       this.backend = next;
+      this.lastAppliedPaused = initialPaused;
       return { ok: true, backend: next.kind };
     } catch (error) {
       console.error('[trigger] 注册全局触发器失败:', error);

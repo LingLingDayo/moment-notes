@@ -6,6 +6,7 @@ import { registerIpc } from './ipc';
 import { MainWindowController } from './mainWindow';
 import { createTray } from './tray';
 import { TriggerService } from './trigger/TriggerService';
+import { WindowsWindowActivator } from './winWindowActivator';
 import { installWindowOpenPolicy } from './windowOpenPolicy';
 
 const APP_TITLE = '拾光便签';
@@ -24,18 +25,23 @@ const iconPath = isDev
   ? path.join(app.getAppPath(), 'public', 'logo.png')
   : path.join(rendererDir, 'logo.png');
 
-const mainWindow = new MainWindowController({
+const foregroundApps = new ForegroundAppService();
+let exclusionController: TriggerExclusionController;
+let mainWindow: MainWindowController;
+const triggers = new TriggerService(gestureStartedAt => {
+  if (exclusionController.isCurrentlyExcluded()) return;
+  mainWindow.toggle(gestureStartedAt);
+});
+const windowActivator = new WindowsWindowActivator({
+  onBeforeKeyInject: () => triggers.suppressHookBriefly(150)
+});
+mainWindow = new MainWindowController({
   title: APP_TITLE,
   iconPath,
   preloadPath,
   devUrl,
-  indexHtmlPath: path.join(rendererDir, 'index.html')
-});
-const foregroundApps = new ForegroundAppService();
-let exclusionController: TriggerExclusionController;
-const triggers = new TriggerService(gestureStartedAt => {
-  if (exclusionController.isCurrentlyExcluded()) return;
-  mainWindow.toggle(gestureStartedAt);
+  indexHtmlPath: path.join(rendererDir, 'index.html'),
+  windowActivator
 });
 exclusionController = new TriggerExclusionController({
   foregroundApps,
@@ -54,6 +60,7 @@ const bootstrap = async () => {
   app.on('before-quit', () => mainWindow.prepareQuit());
   app.on('will-quit', () => {
     // 全局钩子与前台监听子进程不停掉的话进程无法正常退出
+    windowActivator.dispose();
     exclusionController.dispose();
     foregroundApps.dispose();
     triggers.dispose();
