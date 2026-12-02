@@ -15,12 +15,13 @@ describe('ImagePreviewModal 组件契约与规范单测', () => {
     expect(scaleBtnIdx).toBeGreaterThan(zoomOutIdx);
     expect(zoomInIdx).toBeGreaterThan(scaleBtnIdx);
 
-    // 缩放百分比使用 button 且绑定 handleResetZoomAndPosition
+    // 缩放百分比使用 button 且绑定 handleResetZoomAndPosition，且不含常驻变色类
     const scaleBtnBlockMatch = source.match(/<button[\s\S]*?class="scale-btn"[\s\S]*?<\/button>/u);
     expect(scaleBtnBlockMatch).toBeTruthy();
     const scaleBtnBlock = scaleBtnBlockMatch ? scaleBtnBlockMatch[0] : '';
     expect(scaleBtnBlock).toContain('@click="handleResetZoomAndPosition"');
     expect(scaleBtnBlock).toContain('Math.round(zoomScale * 100)');
+    expect(source).not.toContain('is-transformed');
 
     // handleResetZoomAndPosition 只重置缩放与位移，不重置旋转
     const resetZoomPosMatch = source.match(

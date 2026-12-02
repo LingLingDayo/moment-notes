@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
+import { ref, watch, onMounted, onUnmounted } from 'vue';
 import { X, ZoomIn, ZoomOut, Undo2, Redo2, RotateCcw, Download, ChevronLeft, ChevronRight } from '@lucide/vue';
 import {
   isImagePreviewOpen,
@@ -26,10 +26,6 @@ const startX = ref(0);
 const startY = ref(0);
 const initialTranslateX = ref(0);
 const initialTranslateY = ref(0);
-
-const isViewTransformed = computed(
-  () => Math.abs(zoomScale.value - 1) > 0.001 || translateX.value !== 0 || translateY.value !== 0
-);
 
 const handleResetZoomAndPosition = () => {
   zoomScale.value = 1;
@@ -224,7 +220,6 @@ onUnmounted(() => {
           <button
             type="button"
             class="scale-btn"
-            :class="{ 'is-transformed': isViewTransformed }"
             data-tooltip="恢复默认缩放与位置"
             @click="handleResetZoomAndPosition"
           >
@@ -350,23 +345,25 @@ onUnmounted(() => {
 
 .preview-toolbar {
   position: absolute;
-  bottom: 24px;
+  bottom: 16px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  background: rgba(30, 30, 30, 0.7);
+  gap: 3px;
+  padding: 4px 9px;
+  background: rgba(24, 24, 26, 0.72);
   backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 30px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  box-shadow:
+    0 6px 24px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
   z-index: $z-index-media-preview-controls;
   cursor: default;
 }
 
 .tool-btn {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   background: transparent;
   border: none;
@@ -380,7 +377,7 @@ onUnmounted(() => {
 
   &:hover:not(:disabled) {
     opacity: 1;
-    background: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.16);
   }
 
   &:active:not(:disabled) {
@@ -393,20 +390,20 @@ onUnmounted(() => {
   }
 
   .tool-icon {
-    width: 16px;
-    height: 16px;
+    width: 14px;
+    height: 14px;
   }
 }
 
 .scale-btn {
-  min-width: 48px;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 14px;
+  min-width: 42px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 13px;
   background: transparent;
   border: none;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 500;
   color: rgba(255, 255, 255, 0.85);
   font-variant-numeric: tabular-nums;
   display: inline-flex;
@@ -415,14 +412,9 @@ onUnmounted(() => {
   cursor: pointer;
   transition: all 0.2s ease;
 
-  &.is-transformed {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.12);
-  }
-
   &:hover {
     color: #fff;
-    background: rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.16);
   }
 
   &:active {
@@ -432,13 +424,13 @@ onUnmounted(() => {
 
 .toolbar-divider {
   width: 1px;
-  height: 14px;
-  background: rgba(255, 255, 255, 0.2);
-  margin: 0 2px;
+  height: 12px;
+  background: rgba(255, 255, 255, 0.16);
+  margin: 0 3px;
 }
 
 .image-counter {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 500;
   color: rgba(255, 255, 255, 0.85);
   padding: 0 4px;
