@@ -213,10 +213,17 @@ const emit = defineEmits<{
   background: transparent;
   text-align: left;
   cursor: pointer;
-  transition: background-color $transition-fast, border-color $transition-fast;
+  transition:
+    background-color $transition-fast,
+    border-color $transition-fast,
+    transform 0.18s cubic-bezier(0.2, 0, 0, 1);
 
   &:hover {
     background: var(--btn-hover-bg, rgba(255, 255, 255, 0.06));
+  }
+
+  &:active {
+    transform: scale(0.985);
   }
 
   &.selected {
