@@ -60,24 +60,18 @@ const {
                   :item="item"
                 />
 
-                <!-- 页内二级板块，如快捷设置页的「快捷操作」 -->
-                <div
-                  v-for="section in group.sections || []"
-                  :key="section.id"
-                  class="settings-section"
-                >
-                  <div class="settings-section-title">
+                <!-- 页内二级板块：标题复用 panel-title 规则，设置项直接并入 settings-panel 的 flex 流 -->
+                <template v-for="section in group.sections || []" :key="section.id">
+                  <h5 class="panel-title">
                     {{ section.title }}
-                  </div>
-                  <div class="settings-section-body">
-                    <SettingControl
-                      v-for="item in section.items"
-                      :key="item.key"
-                      v-model="getSettingValue(item.key).value"
-                      :item="item"
-                    />
-                  </div>
-                </div>
+                  </h5>
+                  <SettingControl
+                    v-for="item in section.items"
+                    :key="item.key"
+                    v-model="getSettingValue(item.key).value"
+                    :item="item"
+                  />
+                </template>
               </div>
             </div>
           </div>
@@ -243,39 +237,6 @@ const {
   border-left: 3px solid var(--accent-color);
   padding-left: 8px;
   line-height: 1.2;
-  width: 100%;
-}
-
-/* 设置页内的二级板块：与顶部快捷键区做视觉分隔 */
-.settings-section {
-  width: 100%;
-  margin-top: 4px;
-  padding-top: 14px;
-  border-top: 1px solid var(--panel-border);
-}
-
-.settings-section-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text-secondary);
-
-  &::before {
-    content: '';
-    width: 3px;
-    height: 12px;
-    border-radius: 2px;
-    background: var(--accent-color);
-  }
-}
-
-.settings-section-body {
-  display: flex;
-  flex-flow: row wrap;
-  gap: 16px 14px;
   width: 100%;
 }
 
