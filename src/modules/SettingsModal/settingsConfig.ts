@@ -67,6 +67,7 @@ export interface SliderProps {
   max?: number;
   step?: number;
   style?: string;
+  formatValue?: (value: number) => string;
 }
 
 export type SettingProps = TextInputProps | NumberInputProps | SelectProps | SliderProps;

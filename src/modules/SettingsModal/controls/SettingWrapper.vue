@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue';
-import { SettingItem } from '../settingsConfig';
+import { SettingItem, type SliderProps } from '../settingsConfig';
 import { useStickyNotesStore } from '@stores/stickyNotes';
 
 const props = withDefaults(
@@ -56,6 +56,9 @@ const getDefaultTooltip = (item: SettingItem) => {
   } else {
     if (item.type === 'switch') {
       valStr = item.default ? '开启' : '关闭';
+    } else if (item.type === 'slider' && typeof item.default === 'number') {
+      const formatValue = (item.props as SliderProps | undefined)?.formatValue;
+      valStr = typeof formatValue === 'function' ? formatValue(item.default) : String(item.default);
     } else {
       valStr = String(item.default);
     }

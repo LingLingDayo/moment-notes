@@ -9,7 +9,18 @@ import {
   getUiohookKeyName
 } from './keyMaps';
 
-const trigger = (overrides: Partial<GlobalTrigger>): GlobalTrigger => ({ ...DEFAULT_GLOBAL_TRIGGER, ...overrides });
+const PRESS_KEYBOARD_TRIGGER: GlobalTrigger = {
+  enabled: true,
+  modifiers: ['ctrl', 'alt'],
+  input: { device: 'keyboard', code: 'KeyN' },
+  gesture: 'press',
+  holdMs: 500
+};
+
+const trigger = (overrides: Partial<GlobalTrigger>): GlobalTrigger => ({
+  ...PRESS_KEYBOARD_TRIGGER,
+  ...overrides
+});
 
 describe('getAcceleratorKey', () => {
   it.each([
@@ -40,8 +51,9 @@ describe('getAcceleratorKey', () => {
 });
 
 describe('buildAccelerator', () => {
-  it('默认触发器转换成 Control+Alt+N', () => {
-    expect(buildAccelerator(DEFAULT_GLOBAL_TRIGGER)).toBe('Control+Alt+N');
+  it('键盘按下触发器转换成 Control+Alt+N，默认鼠标长按触发器不走系统快捷键', () => {
+    expect(buildAccelerator(PRESS_KEYBOARD_TRIGGER)).toBe('Control+Alt+N');
+    expect(buildAccelerator(DEFAULT_GLOBAL_TRIGGER)).toBeUndefined();
   });
 
   it('Win 键使用 Super，功能键可以不带修饰键', () => {

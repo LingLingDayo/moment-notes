@@ -18,6 +18,11 @@ const max = computed(() => (itemProps.value.max !== undefined ? itemProps.value.
 const step = computed(() => (itemProps.value.step !== undefined ? itemProps.value.step : 1));
 
 const localValue = ref<number>(props.modelValue);
+const displayValue = computed(() =>
+  typeof itemProps.value.formatValue === 'function'
+    ? itemProps.value.formatValue(localValue.value)
+    : String(localValue.value)
+);
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
 watch(
@@ -86,7 +91,7 @@ onUnmounted(() => {
           @input="handleInput"
           @wheel.prevent="handleWheel"
         />
-        <span class="setting-slider-value">{{ localValue }}</span>
+        <span class="setting-slider-value">{{ displayValue }}</span>
       </div>
     </template>
   </SettingWrapper>
@@ -172,7 +177,8 @@ onUnmounted(() => {
   font-size: 13px;
   font-weight: 600;
   color: var(--text-secondary);
-  min-width: 36px;
+  min-width: 44px;
+  white-space: nowrap;
   text-align: right;
   font-family: monospace;
 }

@@ -55,9 +55,9 @@ export const TRIGGER_MOVE_TOLERANCE_PX = 8;
 
 export const DEFAULT_GLOBAL_TRIGGER: GlobalTrigger = {
   enabled: true,
-  modifiers: ['ctrl', 'alt'],
-  input: { device: 'keyboard', code: 'KeyN' },
-  gesture: 'press',
+  modifiers: [],
+  input: { device: 'mouse', button: 'middle' },
+  gesture: 'hold',
   holdMs: TRIGGER_HOLD_MS_DEFAULT
 };
 

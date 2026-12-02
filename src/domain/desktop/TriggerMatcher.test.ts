@@ -82,14 +82,16 @@ describe('TriggerMatcher', () => {
   });
 
   describe('按下', () => {
+    const pressCtrlAltN = { modifiers: ['ctrl', 'alt'], input: KEY_N, gesture: 'press' } satisfies Partial<GlobalTrigger>;
+
     it('修饰键精确一致时立即触发，并回传按下时刻', () => {
-      const matcher = create({});
+      const matcher = create(pressCtrlAltN);
       down(matcher, KEY_N, 100, ['ctrl', 'alt']);
       expect(fired).toEqual([100]);
     });
 
     it('修饰键多一个或少一个都不触发', () => {
-      const matcher = create({});
+      const matcher = create(pressCtrlAltN);
       down(matcher, KEY_N, 100, ['ctrl']);
       up(matcher, KEY_N, 110, ['ctrl']);
       down(matcher, KEY_N, 200, ['ctrl', 'alt', 'shift']);
@@ -97,7 +99,7 @@ describe('TriggerMatcher', () => {
     });
 
     it('忽略按住不放产生的重复按下事件', () => {
-      const matcher = create({});
+      const matcher = create(pressCtrlAltN);
       down(matcher, KEY_N, 100, ['ctrl', 'alt']);
       down(matcher, KEY_N, 130, ['ctrl', 'alt']);
       down(matcher, KEY_N, 160, ['ctrl', 'alt']);
@@ -109,7 +111,7 @@ describe('TriggerMatcher', () => {
     });
 
     it('其他按键不触发', () => {
-      const matcher = create({});
+      const matcher = create(pressCtrlAltN);
       down(matcher, KEY_M, 100, ['ctrl', 'alt']);
       expect(fired).toEqual([]);
     });

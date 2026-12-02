@@ -9,6 +9,7 @@ import {
   TRIGGER_HOLD_MS_STEP,
   TRIGGER_MODIFIERS
 } from '../../../domain/desktop/GlobalTrigger';
+import { formatTriggerSeconds } from '../../../domain/desktop/triggerFormat';
 import SettingSlider from '../controls/SettingSlider.vue';
 import SettingSwitch from '../controls/SettingSwitch.vue';
 import SettingWrapper from '../controls/SettingWrapper.vue';
@@ -40,11 +41,16 @@ const FIELDS = {
   gesture: { key: 'globalTrigger.gesture', label: '触发方式', type: 'button-group' },
   holdMs: {
     key: 'globalTrigger.holdMs',
-    label: '长按时长（毫秒）',
+    label: '长按时长（秒）',
     type: 'slider',
     desc: '按住达到此时长才会触发；提前松开或移动鼠标不会触发。',
     default: TRIGGER_HOLD_MS_DEFAULT,
-    props: { min: TRIGGER_HOLD_MS_MIN, max: TRIGGER_HOLD_MS_MAX, step: TRIGGER_HOLD_MS_STEP }
+    props: {
+      min: TRIGGER_HOLD_MS_MIN,
+      max: TRIGGER_HOLD_MS_MAX,
+      step: TRIGGER_HOLD_MS_STEP,
+      formatValue: formatTriggerSeconds
+    }
   }
 } satisfies Record<string, SettingItem>;
 

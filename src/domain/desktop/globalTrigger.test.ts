@@ -8,7 +8,12 @@ import {
   type GlobalTrigger
 } from './GlobalTrigger';
 import { GLOBAL_TRIGGER_SETTING, HIDE_ON_BLUR_SETTING } from './DesktopSettings';
-import { formatGlobalTrigger, getTriggerComboParts, getTriggerGestureNote } from './triggerFormat';
+import {
+  formatGlobalTrigger,
+  formatTriggerSeconds,
+  getTriggerComboParts,
+  getTriggerGestureNote
+} from './triggerFormat';
 import { getTriggerKeyInfo } from './triggerKeys';
 import {
   parseGlobalTrigger,
@@ -109,21 +114,44 @@ describe('parseGlobalTrigger', () => {
 
 describe('resolveTriggerBackend', () => {
   it('只有"键盘 + 按下"使用系统快捷键，其余走全局监听', () => {
-    expect(resolveTriggerBackend(DEFAULT_GLOBAL_TRIGGER)).toBe('accelerator');
-    expect(resolveTriggerBackend(trigger({ gesture: 'hold' }))).toBe('hook');
-    expect(resolveTriggerBackend(trigger({ gesture: 'double' }))).toBe('hook');
-    expect(resolveTriggerBackend(trigger({ input: { device: 'mouse', button: 'x1' } }))).toBe('hook');
+    expect(
+      resolveTriggerBackend(
+        trigger({ modifiers: ['ctrl', 'alt'], input: { device: 'keyboard', code: 'KeyN' }, gesture: 'press' })
+      )
+    ).toBe('accelerator');
+    expect(resolveTriggerBackend(DEFAULT_GLOBAL_TRIGGER)).toBe('hook');
+    expect(resolveTriggerBackend(trigger({ input: { device: 'keyboard', code: 'KeyN' }, gesture: 'hold' }))).toBe(
+      'hook'
+    );
+    expect(resolveTriggerBackend(trigger({ input: { device: 'keyboard', code: 'KeyN' }, gesture: 'double' }))).toBe(
+      'hook'
+    );
+    expect(resolveTriggerBackend(trigger({ input: { device: 'mouse', button: 'x1' }, gesture: 'press' }))).toBe('hook');
+  });
+});
+
+describe('formatTriggerSeconds', () => {
+  it.each([
+    [200, '0.2s'],
+    [250, '0.25s'],
+    [500, '0.5s'],
+    [1000, '1s'],
+    [1234, '1.23s'],
+    [1255, '1.26s'],
+    [0, '0s']
+  ])('%i ms → %s', (ms, expected) => {
+    expect(formatTriggerSeconds(ms)).toBe(expected);
   });
 });
 
 describe('formatGlobalTrigger', () => {
   it('按固定顺序输出修饰键并附带触发方式', () => {
-    expect(formatGlobalTrigger(DEFAULT_GLOBAL_TRIGGER)).toBe('Ctrl + Alt + N');
+    expect(formatGlobalTrigger(DEFAULT_GLOBAL_TRIGGER)).toBe('鼠标中键（长按 0.5s）');
     expect(
       formatGlobalTrigger(
         trigger({ modifiers: ['ctrl'], input: { device: 'mouse', button: 'middle' }, gesture: 'hold', holdMs: 600 })
       )
-    ).toBe('Ctrl + 鼠标中键（长按 600ms）');
+    ).toBe('Ctrl + 鼠标中键（长按 0.6s）');
     expect(
       formatGlobalTrigger(
         trigger({ modifiers: [], input: { device: 'keyboard', code: 'ControlLeft' }, gesture: 'double' })
@@ -140,34 +168,40 @@ describe('formatGlobalTrigger', () => {
     });
 
     expect(getTriggerComboParts(holdMiddle)).toEqual(['Ctrl', 'Shift', '鼠标中键']);
-    expect(getTriggerGestureNote(holdMiddle)).toBe('长按 600ms');
+    expect(getTriggerGestureNote(holdMiddle)).toBe('长按 0.6s');
     expect(getTriggerGestureNote(trigger({ gesture: 'double' }))).toBe('双击');
-    expect(getTriggerGestureNote(DEFAULT_GLOBAL_TRIGGER)).toBe('');
+    expect(getTriggerGestureNote(DEFAULT_GLOBAL_TRIGGER)).toBe('长按 0.5s');
+    expect(getTriggerGestureNote(trigger({ gesture: 'press' }))).toBe('');
   });
 });
 
 describe('isSameGlobalTrigger', () => {
   it('内容相同的副本视为一致，修饰键顺序不影响结果', () => {
     expect(isSameGlobalTrigger(DEFAULT_GLOBAL_TRIGGER, cloneGlobalTrigger(DEFAULT_GLOBAL_TRIGGER))).toBe(true);
-    expect(isSameGlobalTrigger(trigger({ modifiers: ['alt', 'ctrl'] }), DEFAULT_GLOBAL_TRIGGER)).toBe(true);
+    expect(
+      isSameGlobalTrigger(
+        trigger({ modifiers: ['alt', 'ctrl'] }),
+        trigger({ modifiers: ['ctrl', 'alt'] })
+      )
+    ).toBe(true);
   });
 
   it.each<[string, Partial<GlobalTrigger>]>([
     ['启用状态', { enabled: false }],
     ['修饰键', { modifiers: ['ctrl'] }],
-    ['键盘主键', { input: { device: 'keyboard', code: 'KeyM' } }],
-    ['输入设备', { input: { device: 'mouse', button: 'middle' } }],
-    ['触发方式', { gesture: 'hold' }],
+    ['鼠标按键', { input: { device: 'mouse', button: 'x1' } }],
+    ['输入设备', { input: { device: 'keyboard', code: 'KeyN' } }],
+    ['触发方式', { gesture: 'press' }],
     ['长按时长', { holdMs: 800 }]
   ])('%s不同时视为不一致', (_name, overrides) => {
     expect(isSameGlobalTrigger(trigger(overrides), DEFAULT_GLOBAL_TRIGGER)).toBe(false);
   });
 
-  it('鼠标按键不同时视为不一致', () => {
-    const middle = trigger({ input: { device: 'mouse', button: 'middle' } });
-    const side = trigger({ input: { device: 'mouse', button: 'x1' } });
+  it('键盘主键不同时视为不一致', () => {
+    const keyN = trigger({ input: { device: 'keyboard', code: 'KeyN' } });
+    const keyM = trigger({ input: { device: 'keyboard', code: 'KeyM' } });
 
-    expect(isSameGlobalTrigger(middle, side)).toBe(false);
+    expect(isSameGlobalTrigger(keyN, keyM)).toBe(false);
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_GLOBAL_TRIGGER, type GlobalTrigger } from './GlobalTrigger';
+import type { GlobalTrigger } from './GlobalTrigger';
 import {
   applyCapturedInput,
   canCombineModifiers,
@@ -19,7 +19,13 @@ const held = (overrides: Partial<Record<keyof HeldModifiers, boolean>> = {}): He
   ...overrides
 });
 
-const base: GlobalTrigger = { ...DEFAULT_GLOBAL_TRIGGER };
+const base: GlobalTrigger = {
+  enabled: true,
+  modifiers: ['ctrl', 'alt'],
+  input: { device: 'keyboard', code: 'KeyN' },
+  gesture: 'press',
+  holdMs: 500
+};
 
 describe('captureKeyDown', () => {
   it('普通按键连同按住的修饰键一起提交，修饰键按固定顺序排列', () => {
