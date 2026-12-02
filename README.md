@@ -10,7 +10,7 @@
 
 ## 🌈 核心特色
 
-- 🚀 **双击动作**：非编辑状态下双击卡片可执行“复制并粘贴到光标处”“全屏查看”“移入最近删除”或“不执行任何操作”，默认使用复制粘贴。
+- 🚀 **双击动作**：非编辑状态下双击卡片可执行“复制并粘贴到光标处”“全屏查看”“移入最近删除”或“不执行任何操作”，默认使用复制粘贴；按住 Ctrl（macOS 为 ⌘）双击可在「快捷设置」中单独配置另一种动作，默认全屏查看便签。
 - 📂 **分类管理**：支持无限层级的子分类与自由排序，配备“最近使用”高频分类与“最近删除”回收站。
 - 🔍 **多维检索**：支持空格分隔的多关键词检索，结合内嵌式范围下拉框，支持“标题/内容/标签”精准与模糊搜索。
 - 📝 **Markdown**：支持纯文本与 Markdown 格式自由切换，内置图片查看器支持图片全屏缩放、平移与旋转预览。
@@ -43,7 +43,7 @@
 - **基础设施层**：`src/infrastructure/storage/` 提供分类、便签、备份和设置仓储；`src/utils/storage.ts` 负责 uTools 与浏览器存储环境适配。
 - **设置扩展**：设置界面元数据位于 `src/modules/SettingsModal/settingsConfig.ts`；默认值、合法值、Codec 和持久化由 `SettingDefinition`、`SettingRepository` 与领域注册表提供。
 
-新增双击动作时，应优先修改 `src/domain/noteInteractions/DoubleClickNoteActionRegistry.ts` 并补充测试，避免在组件、启动加载和备份恢复流程中重复维护动作值。
+新增双击动作时，应优先修改 `src/domain/noteInteractions/DoubleClickNoteActionRegistry.ts` 并补充测试，避免在组件、启动加载和备份恢复流程中重复维护动作值。普通双击与 Ctrl（⌘）+ 双击共用同一动作注册表，仅默认值、存储 Key 与修饰键决策规则各自独立。
 
 ---
 
