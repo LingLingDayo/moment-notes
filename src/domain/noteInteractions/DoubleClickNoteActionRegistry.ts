@@ -1,4 +1,4 @@
-import type { SettingDefinition } from '../settings/SettingDefinition';
+import type { SettingCodec, SettingDefinition } from '../settings/SettingDefinition';
 
 export interface DoubleClickNoteActionContext {
   copyAndPaste(): void | Promise<unknown>;
@@ -61,15 +61,25 @@ export const isDoubleClickNoteAction = (value: unknown): value is DoubleClickNot
   return typeof value === 'string' && doubleClickNoteActionIds.has(value);
 };
 
+// Extension Point: 双击系列手势共用同一动作白名单，新增动作后两种手势自动获得相同选项。
+const doubleClickNoteActionCodec: SettingCodec<DoubleClickNoteAction> = {
+  decode: (value: unknown) => isDoubleClickNoteAction(value) ? value : undefined,
+  encode: (value: DoubleClickNoteAction) => value
+};
+
 export const DOUBLE_CLICK_NOTE_ACTION_SETTING = {
   key: 'doubleClickNoteAction',
   storageKey: 'sticky_notes_double_click_note_action',
   defaultValue: 'copyAndPaste',
-  codec: {
-    decode: (value: unknown) => isDoubleClickNoteAction(value) ? value : undefined,
-    encode: (value: DoubleClickNoteAction) => value
-  }
+  codec: doubleClickNoteActionCodec
 } satisfies SettingDefinition<'doubleClickNoteAction', DoubleClickNoteAction>;
+
+export const CTRL_DOUBLE_CLICK_NOTE_ACTION_SETTING = {
+  key: 'ctrlDoubleClickNoteAction',
+  storageKey: 'sticky_notes_ctrl_double_click_note_action',
+  defaultValue: 'fullscreen',
+  codec: doubleClickNoteActionCodec
+} satisfies SettingDefinition<'ctrlDoubleClickNoteAction', DoubleClickNoteAction>;
 
 export const executeDoubleClickNoteAction = (
   action: DoubleClickNoteAction,
