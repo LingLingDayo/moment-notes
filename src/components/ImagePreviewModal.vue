@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import { ref, watch, onMounted, onUnmounted } from 'vue';
-import { X, ZoomIn, ZoomOut, Undo2, Redo2, RotateCcw, ChevronLeft, ChevronRight } from '@lucide/vue';
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
+import { X, ZoomIn, ZoomOut, Undo2, Redo2, RotateCcw, Download, ChevronLeft, ChevronRight } from '@lucide/vue';
 import {
   isImagePreviewOpen,
   activePreviewUrl,
@@ -10,6 +10,11 @@ import {
   nextImage,
   closeImagePreview
 } from '@utils/imageHandler';
+import { useUiStore } from '@stores/uiStore';
+import { saveImageFromUrl } from '../infrastructure/platform/hostBridge';
+
+const uiStore = useUiStore();
+const isDownloading = ref(false);
 
 const zoomScale = ref(1);
 const rotation = ref(0);
@@ -22,11 +27,38 @@ const startY = ref(0);
 const initialTranslateX = ref(0);
 const initialTranslateY = ref(0);
 
-const handleReset = () => {
+const isViewTransformed = computed(
+  () => Math.abs(zoomScale.value - 1) > 0.001 || translateX.value !== 0 || translateY.value !== 0
+);
+
+const handleResetZoomAndPosition = () => {
   zoomScale.value = 1;
-  rotation.value = 0;
   translateX.value = 0;
   translateY.value = 0;
+};
+
+const handleReset = () => {
+  handleResetZoomAndPosition();
+  rotation.value = 0;
+};
+
+const handleDownload = async () => {
+  if (isDownloading.value || !activePreviewUrl.value) return;
+  isDownloading.value = true;
+  try {
+    const result = await saveImageFromUrl(activePreviewUrl.value);
+    if (result === 'success') {
+      uiStore.showToast('图片已保存', 'success');
+    } else if (result === 'fallback') {
+      uiStore.showToast('已开始下载图片', 'success');
+    } else if (result === 'canceled') {
+      uiStore.showToast('已取消保存', 'info');
+    } else {
+      uiStore.showToast('图片下载失败', 'error');
+    }
+  } finally {
+    isDownloading.value = false;
+  }
 };
 
 const handlePrev = () => {
@@ -186,25 +218,48 @@ onUnmounted(() => {
 
         <!-- 悬浮底部工具栏 -->
         <div class="preview-toolbar" @click.stop>
-          <button class="tool-btn" data-tooltip="放大" @click="zoomIn">
-            <ZoomIn class="tool-icon" />
-          </button>
-          <button class="tool-btn" data-tooltip="缩小" @click="zoomOut">
+          <button type="button" class="tool-btn" data-tooltip="缩小" @click="zoomOut">
             <ZoomOut class="tool-icon" />
           </button>
-          <button class="tool-btn" data-tooltip="向左旋转 90°" @click="rotateLeft">
+          <button
+            type="button"
+            class="scale-btn"
+            :class="{ 'is-transformed': isViewTransformed }"
+            data-tooltip="恢复默认缩放与位置"
+            @click="handleResetZoomAndPosition"
+          >
+            {{ Math.round(zoomScale * 100) }}%
+          </button>
+          <button type="button" class="tool-btn" data-tooltip="放大" @click="zoomIn">
+            <ZoomIn class="tool-icon" />
+          </button>
+
+          <div class="toolbar-divider"></div>
+
+          <button type="button" class="tool-btn" data-tooltip="向左旋转 90°" @click="rotateLeft">
             <Undo2 class="tool-icon" />
           </button>
-          <button class="tool-btn" data-tooltip="向右旋转 90°" @click="rotateRight">
+          <button type="button" class="tool-btn" data-tooltip="向右旋转 90°" @click="rotateRight">
             <Redo2 class="tool-icon" />
           </button>
-          <button class="tool-btn" data-tooltip="重置" @click="handleReset">
+          <button type="button" class="tool-btn" data-tooltip="全部重置" @click="handleReset">
             <RotateCcw class="tool-icon" />
           </button>
-          <span class="scale-text">{{ Math.round(zoomScale * 100) }}%</span>
+
+          <div class="toolbar-divider"></div>
+
+          <button
+            type="button"
+            class="tool-btn"
+            :disabled="isDownloading"
+            data-tooltip="下载图片"
+            @click="handleDownload"
+          >
+            <Download class="tool-icon" />
+          </button>
 
           <template v-if="previewImageList.length > 1">
-            <div class="counter-divider"></div>
+            <div class="toolbar-divider"></div>
             <span class="image-counter">{{ currentImageIndex + 1 }} / {{ previewImageList.length }}</span>
           </template>
         </div>
@@ -323,9 +378,18 @@ onUnmounted(() => {
   opacity: 0.85;
   transition: all 0.2s ease;
 
-  &:hover {
+  &:hover:not(:disabled) {
     opacity: 1;
     background: rgba(255, 255, 255, 0.2);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.92);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: wait;
   }
 
   .tool-icon {
@@ -334,15 +398,39 @@ onUnmounted(() => {
   }
 }
 
-.scale-text {
+.scale-btn {
+  min-width: 48px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 14px;
+  background: transparent;
+  border: none;
   font-size: 12px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.9);
-  min-width: 40px;
-  text-align: center;
+  color: rgba(255, 255, 255, 0.85);
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &.is-transformed {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  &:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.22);
+  }
+
+  &:active {
+    transform: scale(0.95);
+  }
 }
 
-.counter-divider {
+.toolbar-divider {
   width: 1px;
   height: 14px;
   background: rgba(255, 255, 255, 0.2);
