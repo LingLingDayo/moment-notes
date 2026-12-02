@@ -296,7 +296,7 @@ onUnmounted(() => {
 }
 
 .page-close-btn {
-  @include overlay-close-btn;
+  @include overlay-close-btn($blur: false);
 }
 
 .nav-btn {

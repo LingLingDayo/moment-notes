@@ -43,11 +43,12 @@ describe('ImagePreviewModal 组件契约与规范单测', () => {
     expect(source).toContain('data-tooltip="下载图片"');
     expect(source).toContain('@click="handleDownload"');
 
-    // 禁止直连宿主 API、<a> 下载及原生 title 属性
+    // 禁止直连宿主 API、<a> 下载及原生 title 属性，且关闭按钮不启用高斯模糊
     expect(source).not.toContain('window.utools');
     expect(source).not.toContain('window.desktop');
     expect(source).not.toContain('document.createElement');
     expect(source).not.toMatch(/\stitle=/u);
+    expect(source).toContain('@include overlay-close-btn($blur: false)');
 
     // 单文件行数严禁超过 600 行
     const lineCount = source.split(/\r?\n/).length;
