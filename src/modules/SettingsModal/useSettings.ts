@@ -87,39 +87,6 @@ export function useSettings() {
     }
   };
 
-  // 快捷操作逻辑
-  const handleClear = async () => {
-    if (store.currentCategoryId === 'trash') {
-      const ok = await store.askConfirm(
-        '确认清空便签吗？',
-        '⚠️ 警告：清空便签将彻底从设备删除其中所有的便签，此操作不可逆，数据无法找回！'
-      );
-      if (ok) {
-        store.clearTrash();
-      }
-      return;
-    }
-
-    const currentCat = store.categories.find((c: any) => c.id === store.currentCategoryId);
-    const catName = store.currentCategoryId === 'all'
-      ? '"全部便签"'
-      : (currentCat ? `"${currentCat.name}"` : '当前分类');
-
-    const ok = await store.askConfirm(
-      '确认删除便签',
-      `⚠️ 警告：确定要清空 ${catName} 下的所有便签吗？这些便签将被移动到最近删除。`
-    );
-    if (ok) {
-      store.clearNotes(store.currentCategoryId);
-      store.showToast('已将所有便签移至最近删除');
-    }
-  };
-
-  const handleAddNote = () => {
-    store.addNote(store.currentCategoryId, '', '');
-    store.showToast('已新建空便签，可以直接编辑');
-  };
-
   const close = () => {
     store.closeSettings();
   };
@@ -143,8 +110,6 @@ export function useSettings() {
     handleFileImport,
     exportBackup,
     cleanOrphanImages,
-    handleClear,
-    handleAddNote,
     close
   };
 }

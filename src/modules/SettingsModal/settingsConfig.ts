@@ -1,5 +1,5 @@
 import { markRaw } from 'vue';
-import { Sun, Moon, Columns, Settings, Database, Info, Trash2, Keyboard, AppWindow } from '@lucide/vue';
+import { Sun, Moon, Columns, Settings, Database, Info, Keyboard, AppWindow } from '@lucide/vue';
 import {
   DOUBLE_CLICK_NOTE_ACTIONS,
   DOUBLE_CLICK_NOTE_ACTION_SETTING
@@ -354,28 +354,6 @@ export const SETTINGS_SCHEMA: SettingGroup[] = [
           return store.categoryOptions;
         },
         visible: (store: any) => store.startPageMode === 'default'
-      },
-      {
-        key: 'quickActions',
-        label: '快捷操作',
-        type: 'button-group',
-        desc: '在设置中快速执行清空当前分类或清空最近删除等管理动作。',
-        buttons: [
-          {
-            label: (store: any) => {
-              if (store.currentCategoryId === 'trash') {
-                return '清空最近删除';
-              }
-              return store.currentCategoryId === 'all' ? '清空所有便签' : '清空当前分类便签';
-            },
-            icon: markRaw(Trash2),
-            variant: 'danger',
-            width: 'auto',
-            minWidth: '100px',
-            actionKey: 'clearNotes',
-            disabled: (store: any) => store.filteredNotes.length === 0
-          }
-        ]
       }
     ]
   },
@@ -427,15 +405,6 @@ export const SETTINGS_SCHEMA: SettingGroup[] = [
         type: 'shortcut',
         tooltip: '在编辑便签内容时，取消修改并退出编辑状态',
         controlWidth: '80%'
-      },
-      {
-        key: 'shortcutTips',
-        label: '快捷操作指南',
-        type: 'text',
-        content: `<ul>
-          <li><strong>双击隐藏粘贴：</strong>双击便签卡片会直接自动收起窗口，并自动将便签内容填至您原先光标所在的输入位置。</li>
-          <li><strong>捕获外部文本：</strong>在 uTools 的超级面板中，可以直接选中文本一键导入并创建新便签。</li>
-        </ul>`
       }
     ]
   },

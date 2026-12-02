@@ -8,18 +8,8 @@ const {
   store,
   activeTab,
   getSettingValue,
-  handleClear,
-  handleAddNote,
   close
 } = useSettings();
-
-const handleButtonAction = (actionKey: string) => {
-  if (actionKey === 'addNote') {
-    handleAddNote();
-  } else if (actionKey === 'clearNotes') {
-    handleClear();
-  }
-};
 </script>
 
 <template>
@@ -68,7 +58,6 @@ const handleButtonAction = (actionKey: string) => {
                   :key="item.key"
                   v-model="getSettingValue(item.key).value"
                   :item="item"
-                  @action="handleButtonAction"
                 />
               </div>
             </div>
@@ -235,12 +224,6 @@ const handleButtonAction = (actionKey: string) => {
   border-left: 3px solid var(--accent-color);
   padding-left: 8px;
   line-height: 1.2;
-  width: 100%;
-}
-
-.quick-actions-row {
-  display: flex;
-  gap: 10px;
   width: 100%;
 }
 

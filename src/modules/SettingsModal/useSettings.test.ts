@@ -1,10 +1,13 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 import { useSettings } from './useSettings';
+import { SETTINGS_SCHEMA } from './settingsConfig';
 import { useStickyNotesStore } from '@stores/stickyNotes';
 import { useUiStore } from '@stores/uiStore';
 import { storage } from '@utils/storage';
 import { ENABLE_AUTO_COPY_SELECTION_SETTING } from '../../domain/settings/AppSettingRegistry';
+
+vi.mock('./AboutPanel.vue', () => ({ default: {} }));
 
 describe('useSettings 设置项双向绑定 Hook', () => {
   beforeEach(() => {
@@ -54,5 +57,11 @@ describe('useSettings 设置项双向绑定 Hook', () => {
     const sortOrder = getSettingValue('sortOrder');
     sortOrder.value = 'asc';
     expect(store.sortOrder).toBe('asc');
+  });
+
+  it('SETTINGS_SCHEMA 不再包含已移除的快捷操作与快捷操作指南板块', () => {
+    const itemKeys = SETTINGS_SCHEMA.flatMap(group => group.items.map(item => item.key));
+    expect(itemKeys).not.toContain('quickActions');
+    expect(itemKeys).not.toContain('shortcutTips');
   });
 });
