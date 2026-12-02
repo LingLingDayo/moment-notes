@@ -23,6 +23,7 @@ const emit = defineEmits<{
 
 <template>
   <BasePopover
+    class="note-color-popover"
     :is-open="isOpen"
     width="auto"
     :align="align"
@@ -42,6 +43,7 @@ const emit = defineEmits<{
         v-for="(preset, key) in COLOR_PRESETS"
         :key="key"
         class="color-dot"
+        :class="{ 'is-selected': currentColor === key }"
         :style="{ background: preset.lightBg, border: `1px solid ${preset.lightBorder}` }"
         :data-tooltip="preset.name"
         @click="emit('select-color', key.toString())"
@@ -83,25 +85,45 @@ const emit = defineEmits<{
   }
 }
 
+.note-color-popover :deep(.base-popover-panel) {
+  padding: 6px;
+  border-radius: 10px;
+}
+
 .color-picker-list {
   display: flex;
-  gap: 4px;
-  padding: 2px;
+  gap: 6px;
+  padding: 1px;
 }
 
 .color-dot {
-  width: 18px;
-  height: 18px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+  transition:
+    transform $transition-fast,
+    box-shadow $transition-fast,
+    filter $transition-fast;
+
+  &:hover {
+    transform: scale(1.16);
+    filter: brightness(1.04);
+  }
+
+  // 色点始终使用浅色底，勾选图标需固定深色才能在暗色主题下保持可读
+  &.is-selected {
+    box-shadow: 0 0 0 2px var(--popover-bg), 0 0 0 3px var(--accent-color);
+  }
 
   .dot-check-icon {
-    width: 10px;
-    height: 10px;
-    color: var(--text-primary);
+    width: 9px;
+    height: 9px;
+    color: rgba(15, 23, 42, 0.78);
   }
 }
 </style>
