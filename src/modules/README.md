@@ -1,11 +1,15 @@
 # Modules 功能视图层规范
 
-本目录按功能领域组织业务界面模块（`NoteCard`、`CategorySidebar`、`ActionBar`、`SettingsModal`、`DataModal` 等）。
+本目录按功能领域组织业务界面模块；通用开发约束（行数红线、Store 职责、宿主隔离、Tooltip 等）见 [`AGENTS.md`](../../AGENTS.md)，此处仅记录目录划分与模块内约定。
 
-## 核心约束
-1. **代码体量与子组件拆分**：单个 `.vue` / `.ts` / `.scss` 文件**严禁超过 600 行**（接近 450 行主动拆分）。当组件包含多个 Popover 浮层、独立子面板或复杂交互逻辑时，须拆分为同目录下的子组件（如 `NoteCard/*Popover.vue`）或 Composable Hook。
-2. **Store 按需直连**：组件应按职责优先直接调用对应子 Store（`useUiStore`、`useNoteStore`、`useCategoryStore`、`useDesktopStore`、`useShortcutStore`），通过 Store actions 修改状态。
-3. **设置弹窗联动**：在 `SettingsModal` 中新增设置项时，仅在 `settingsConfig.ts` 配置展示元数据；值读写由 `useSettings.ts` 统一委托给 `uiStore.setSetting`，**严禁**在 `useSettings.ts` 中堆砌 `else if` 分支，**严禁**在组件中手写平台判断控制设置显隐（由设置定义的 `platforms` 自动派生）。
-4. **宿主隔离与提示气泡**：
-   - **禁止直调宿主 API**：剪贴板复制、打开外链、键值存储、文件导出必须调用 `infrastructure` / `utils` 桥接函数，**严禁**直接访问 `window.utools`、`window.desktop`、`navigator.clipboard`、原生 `localStorage` 或用 `<a>` 触发下载。
-   - **全局 Tooltip**：悬停提示**严禁在原生 HTML 标签上使用 `title` 属性**，统一使用 `data-tooltip`。
+## 目录职责
+- `NoteGrid.vue`：便签网格容器与列表布局渲染。
+- `NoteCard/`：便签卡片主体（`NoteCard*.vue`）、Markdown 渲染与大纲（`MarkdownRenderer.vue`、`MarkdownOutline*.vue`）、交互辅助（双击选词、划词自动复制）及内联浮层（`*Popover.vue`）。
+- `ActionBar/`：顶部工具栏、搜索区（`SearchSection.vue`）、排序浮层（`SortPopover.vue`）与列数切换（`GridColumnsPopover.vue`）。
+- `CategorySidebar/`：左侧分类树、分类项菜单与新增分类入口。
+- `SettingsModal/`：设置弹窗主容器、元数据配置（`settingsConfig.ts`）、统一读写 Hook（`useSettings.ts`）、控件渲染（`SettingControl.vue` / `controls/`）、数据与关于面板，以及桌面端专属配置子模块（`GlobalTriggerSetting/`、`ExcludedAppsSetting/`）。
+- `DataModal/`：数据导入导出弹窗（`ImportModal.vue`、`ExportModal.vue`）及其子组件。
+
+## 模块约定
+1. **目录内聚**：功能模块专属的子组件（如 `NoteCard/*Popover.vue`）、样式、Composable 与局部单测就近存放在对应功能子目录下；仅在跨模块复用时才抽离至 `src/components/`。
+2. **设置项接入落点**：在 `SettingsModal` 中新增设置项时，仅在 `settingsConfig.ts` 声明展示元数据，值读写由 `useSettings.ts` 统一委托给 `uiStore.setSetting`（桌面端专属配置子模块直接对接 `desktopStore`）。
