@@ -8,6 +8,7 @@ import { DESKTOP_CHANNELS } from '../shared/channels';
  */
 const api: DesktopApi = {
   platform: 'electron',
+  osPlatform: process.platform,
   applyWindowSettings: settings => ipcRenderer.invoke(DESKTOP_CHANNELS.applySettings, settings),
   setTriggerPaused: paused => ipcRenderer.send(DESKTOP_CHANNELS.setTriggerPaused, paused),
   suspendAutoHideUntilFocus: () => ipcRenderer.send(DESKTOP_CHANNELS.suspendAutoHide),

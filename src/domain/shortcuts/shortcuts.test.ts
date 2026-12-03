@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { parseKeyboardEvent, normalizeKeyComboString } from './KeyCombo';
+import { formatKeyComboForDisplay, parseKeyboardEvent, normalizeKeyComboString } from './KeyCombo';
 import { KeybindingContextService } from './KeybindingContextService';
 import { KeybindingRegistry } from './KeybindingRegistry';
 import { ShortcutPipeline } from './ShortcutPipeline';
@@ -7,6 +7,7 @@ import { commandRegistry } from '../commands/CommandRegistry';
 
 function createMockKeyboardEvent(init: {
   key: string;
+  code?: string;
   ctrlKey?: boolean;
   altKey?: boolean;
   shiftKey?: boolean;
@@ -17,6 +18,7 @@ function createMockKeyboardEvent(init: {
 
   return {
     key: init.key,
+    code: init.code,
     ctrlKey: Boolean(init.ctrlKey),
     altKey: Boolean(init.altKey),
     shiftKey: Boolean(init.shiftKey),
@@ -67,6 +69,30 @@ describe('Shortcut Domain Module Tests', () => {
       expect(normalizeKeyComboString('shift+alt+ctrl+n')).toBe('Ctrl+Alt+Shift+N');
       expect(normalizeKeyComboString('ctrl+enter')).toBe('Ctrl+Enter');
       expect(normalizeKeyComboString('escape')).toBe('Escape');
+    });
+
+    it('macOS 下 Option+字母 产生死键或特殊字符时应优先使用物理键码 code', () => {
+      const deadEvent = createMockKeyboardEvent({
+        key: 'Dead',
+        code: 'KeyN',
+        metaKey: true,
+        altKey: true
+      });
+      expect(parseKeyboardEvent(deadEvent)?.rawString).toBe('Ctrl+Alt+N');
+
+      const tildeEvent = createMockKeyboardEvent({
+        key: '˜',
+        code: 'KeyN',
+        metaKey: true,
+        altKey: true
+      });
+      expect(parseKeyboardEvent(tildeEvent)?.rawString).toBe('Ctrl+Alt+N');
+    });
+
+    it('应按系统平台格式化快捷键展示文案', () => {
+      expect(formatKeyComboForDisplay('Ctrl+Alt+Shift+N', false)).toBe('Ctrl+Alt+Shift+N');
+      expect(formatKeyComboForDisplay('Ctrl+Alt+Shift+N', true)).toBe('⌘+⌥+⇧+N');
+      expect(formatKeyComboForDisplay('', true)).toBe('');
     });
   });
 

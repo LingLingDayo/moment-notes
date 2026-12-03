@@ -1,7 +1,14 @@
 import { desktopBridge } from '../infrastructure/desktop/desktopBridge';
 import { isUTools } from '../infrastructure/platform/platform';
 
-export { isUTools, getRuntimePlatform, isElectron, isBrowser } from '../infrastructure/platform/platform';
+export {
+  isUTools,
+  getRuntimePlatform,
+  isElectron,
+  isBrowser,
+  getOsPlatform,
+  isMacOS
+} from '../infrastructure/platform/platform';
 export { copyTextToClipboard, openExternalUrl, saveImageFromUrl, type SaveImageResult } from '../infrastructure/platform/hostBridge';
 
 const memoryFallback = new Map<string, string>();

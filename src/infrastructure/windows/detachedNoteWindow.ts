@@ -1,4 +1,4 @@
-import { isUTools } from '@utils/storage';
+import { isMacOS, isUTools } from '@utils/storage';
 
 export const DETACHED_NOTE_VIEW = 'detached-note';
 export const DETACHED_NOTE_REFRESH_CHANNEL = 'moment-notes:detached-note-refresh';
@@ -210,31 +210,60 @@ export const buildDetachedNoteWindowUrl = (
   return buildDetachedNoteWindowPath(noteId);
 };
 
-export const createDetachedNoteWindowOptions = (options: DetachedNoteWindowOptions) => ({
-  show: false,
-  title: options.title?.trim() || '拾光便签',
-  width: DEFAULT_WINDOW_WIDTH,
-  height: DEFAULT_WINDOW_HEIGHT,
-  minWidth: 360,
-  minHeight: 320,
-  center: true,
-  frame: false,
-  transparent: true,
-  backgroundColor: '#00000000',
-  hasShadow: false,
-  roundedCorners: false,
-  resizable: true,
-  minimizable: true,
-  // 禁止改回 true：Windows 无边框窗开启原生最大化后，DWM 会在主题边框外再画一层系统黑边
-  maximizable: false,
-  fullscreenable: false,
-  closable: true,
-  autoHideMenuBar: true,
-  webPreferences: {
-    preload: 'preload/services.js',
-    zoomFactor: 1
+export const isWindowsRuntime = (platform?: string): boolean => {
+  if (typeof platform === 'string') {
+    return platform.trim().toLowerCase() === 'win32';
   }
-});
+  if (typeof window === 'undefined') return false;
+  if (typeof window.services?.runtime?.platform === 'string') {
+    return window.services.runtime.platform.trim().toLowerCase() === 'win32';
+  }
+  const utools = window.utools as (typeof window.utools & { isWindows?: () => boolean }) | undefined;
+  if (typeof utools?.isWindows === 'function') {
+    return Boolean(utools.isWindows());
+  }
+  return false;
+};
+
+const resolveDetachedWindowPlatform = (): string | undefined => {
+  if (typeof window === 'undefined') return undefined;
+  if (typeof window.services?.runtime?.platform === 'string') {
+    return window.services.runtime.platform;
+  }
+  return isMacOS() ? 'darwin' : undefined;
+};
+
+export const createDetachedNoteWindowOptions = (
+  options: DetachedNoteWindowOptions,
+  platform: string | undefined = resolveDetachedWindowPlatform()
+) => {
+  const isMac = platform?.trim().toLowerCase() === 'darwin';
+  return {
+    show: false,
+    title: options.title?.trim() || '拾光便签',
+    width: DEFAULT_WINDOW_WIDTH,
+    height: DEFAULT_WINDOW_HEIGHT,
+    minWidth: 360,
+    minHeight: 320,
+    center: true,
+    frame: false,
+    transparent: true,
+    backgroundColor: '#00000000',
+    hasShadow: isMac,
+    roundedCorners: isMac,
+    resizable: true,
+    minimizable: true,
+    // 禁止改回 true：Windows 无边框窗开启原生最大化后，DWM 会在主题边框外再画一层系统黑边
+    maximizable: false,
+    fullscreenable: false,
+    closable: true,
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: 'preload/services.js',
+      zoomFactor: 1
+    }
+  };
+};
 
 const SYSTEM_BORDER_STRIP_MS = 50;
 
@@ -246,7 +275,7 @@ const stripWindowsSystemBorderThen = (
     if (!noteWindow.isDestroyed()) next();
   };
 
-  if (typeof noteWindow.setAlwaysOnTop !== 'function') {
+  if (!isWindowsRuntime() || typeof noteWindow.setAlwaysOnTop !== 'function') {
     runNext();
     return;
   }

@@ -33,6 +33,8 @@ export type SaveTextFileResult = 'success' | 'canceled' | 'failed';
  */
 export interface DesktopApi {
   readonly platform: 'electron';
+  /** 宿主操作系统平台标识（process.platform） */
+  readonly osPlatform?: string;
   /** 把窗口行为设置推给主进程，返回全局触发器的实际注册结果 */
   applyWindowSettings(settings: DesktopWindowSettings): Promise<TriggerRegistrationResult>;
   /** 录制快捷键期间暂停全局触发器，避免录制时把窗口切走 */

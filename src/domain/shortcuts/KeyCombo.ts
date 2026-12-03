@@ -7,6 +7,45 @@ export interface KeyCombo {
   rawString: string;
 }
 
+const CODE_TO_KEY_MAP: Record<string, string> = {
+  Space: 'Space',
+  Enter: 'Enter',
+  NumpadEnter: 'Enter',
+  Escape: 'Escape',
+  Tab: 'Tab',
+  Backspace: 'Backspace',
+  Delete: 'Delete',
+  ArrowLeft: 'Left',
+  ArrowRight: 'Right',
+  ArrowUp: 'Up',
+  ArrowDown: 'Down',
+  Minus: '-',
+  Equal: '=',
+  BracketLeft: '[',
+  BracketRight: ']',
+  Backslash: '\\',
+  Semicolon: ';',
+  Quote: '\'',
+  Comma: ',',
+  Period: '.',
+  Slash: '/',
+  Backquote: '`'
+};
+
+/** 从物理键码（KeyboardEvent.code）提取规范键名，解决 macOS Option+字母产生死键或特殊字符的问题 */
+export function normalizeKeyFromCode(code?: string): string {
+  if (!code) return '';
+  const letterMatch = /^Key([A-Z])$/.exec(code);
+  if (letterMatch) return letterMatch[1];
+
+  const digitMatch = /^Digit(\d)$/.exec(code);
+  if (digitMatch) return digitMatch[1];
+
+  if (/^F([1-9]|1\d|2[0-4])$/.test(code)) return code;
+
+  return CODE_TO_KEY_MAP[code] ?? '';
+}
+
 /**
  * 规范化按键名称
  */
@@ -34,7 +73,20 @@ export function normalizeKey(key: string): string {
  * 从 KeyboardEvent 中提取规范化的按键组合对象及字符串
  */
 export function parseKeyboardEvent(e: KeyboardEvent): KeyCombo | null {
-  const primaryKey = normalizeKey(e.key);
+  const rawKey = e.key ?? '';
+  const isModifierOnly = ['control', 'shift', 'alt', 'meta'].includes(rawKey.toLowerCase());
+  if (isModifierOnly) {
+    return null;
+  }
+
+  const shouldPreferCode =
+    Boolean(e.altKey) ||
+    rawKey === 'Dead' ||
+    rawKey === 'Process' ||
+    (rawKey.length === 1 && rawKey.charCodeAt(0) > 127);
+
+  const fromCode = shouldPreferCode ? normalizeKeyFromCode(e.code) : '';
+  const primaryKey = fromCode || normalizeKey(rawKey);
   if (!primaryKey) {
     return null;
   }
@@ -96,4 +148,19 @@ export function normalizeKeyComboString(str: string): string {
   parts.push(mainKey);
 
   return parts.join('+');
+}
+
+const MAC_DISPLAY_MODIFIERS: Record<string, string> = {
+  Ctrl: '⌘',
+  Alt: '⌥',
+  Shift: '⇧'
+};
+
+/** 按操作系统格式化快捷键展示文本（macOS 使用 ⌘ / ⌥ / ⇧，其余系统原样展示） */
+export function formatKeyComboForDisplay(combo: string, isMac = false): string {
+  if (!combo || !isMac) return combo;
+  return combo
+    .split('+')
+    .map(token => MAC_DISPLAY_MODIFIERS[token] ?? token)
+    .join('+');
 }

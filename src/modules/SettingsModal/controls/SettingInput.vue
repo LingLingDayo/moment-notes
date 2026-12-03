@@ -155,7 +155,7 @@ const handleWheel = (e: WheelEvent) => {
   }
 
   let step = 1;
-  if (e.ctrlKey) {
+  if (e.ctrlKey || e.metaKey) {
     step = 100;
   } else if (e.shiftKey) {
     step = 10;

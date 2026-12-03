@@ -9,6 +9,7 @@ import {
   handleDetachedNoteReady,
   isDetachedNoteWindow,
   isWindows10ClientEdgeClip,
+  isWindowsRuntime,
   minimizeDetachedNoteWindow,
   resolveWindowBoundsApplyOrder,
   subscribeDetachedNoteWindowEvents
@@ -182,6 +183,23 @@ describe('detachedNoteWindow', () => {
 
   it('minimizeDetachedNoteWindow 当窗口不存在时应返回 false 且不抛出异常', () => {
     expect(minimizeDetachedNoteWindow('non-existent-id')).toBe(false);
+  });
+
+  it('macOS 下独立便签窗口应保留原生阴影和圆角，且跳过 Windows 置顶剥边', () => {
+    const macOptions = createDetachedNoteWindowOptions(
+      {
+        id: 'note-mac',
+        title: 'Mac 便签',
+        backgroundColor: '#ffffff'
+      },
+      'darwin'
+    );
+    expect(macOptions.hasShadow).toBe(true);
+    expect(macOptions.roundedCorners).toBe(true);
+
+    expect(isWindowsRuntime('win32')).toBe(true);
+    expect(isWindowsRuntime('darwin')).toBe(false);
+    expect(isWindowsRuntime()).toBe(false);
   });
 });
 

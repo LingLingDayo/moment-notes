@@ -1,7 +1,9 @@
 <script lang="ts" setup>
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useShortcutStore } from '@stores/shortcutStore';
+import { isMacOS } from '@utils/storage';
 import { RefreshCw, X } from '@lucide/vue';
+import { formatKeyComboForDisplay, parseKeyboardEvent } from '../../../domain/shortcuts/KeyCombo';
 import SettingWrapper from './SettingWrapper.vue';
 import { SettingItem } from '../settingsConfig';
 
@@ -19,6 +21,9 @@ const emit = defineEmits<{
 const shortcutStore = useShortcutStore();
 const isRecording = ref(false);
 const shortcutId = props.item.key;
+const displayShortcut = computed(() =>
+  props.modelValue ? formatKeyComboForDisplay(props.modelValue, isMacOS()) : '无'
+);
 
 watch(isRecording, (val) => {
   shortcutStore.isRecording = val;
@@ -30,43 +35,21 @@ const handleKeyDown = (e: KeyboardEvent) => {
   e.preventDefault();
   e.stopPropagation();
 
-  const key = e.key;
-
-  // 忽略单纯的修饰键按下
-  if (['Control', 'Shift', 'Alt', 'Meta'].includes(key)) {
-    return;
-  }
-
-  // 处理 ESC 取消录制
-  if (key === 'Escape') {
+  if (e.key === 'Escape') {
     isRecording.value = false;
     return;
   }
 
-  const parts: string[] = [];
-  if (e.ctrlKey || e.metaKey) parts.push('Ctrl');
-  if (e.shiftKey) parts.push('Shift');
-  if (e.altKey) parts.push('Alt');
+  const combo = parseKeyboardEvent(e);
+  if (!combo) {
+    return;
+  }
 
-  // 格式化主按键
-  let displayKey = key;
-  if (key === ' ') displayKey = 'Space';
-  else if (key === 'ArrowLeft') displayKey = 'Left';
-  else if (key === 'ArrowRight') displayKey = 'Right';
-  else if (key === 'ArrowUp') displayKey = 'Up';
-  else if (key === 'ArrowDown') displayKey = 'Down';
-  else if (key.length === 1) displayKey = key.toUpperCase();
-
-  parts.push(displayKey);
-
-  const result = parts.join('+');
-  
-  // 更新并检测冲突
-  const res = shortcutStore.updateShortcut(shortcutId, result);
+  const res = shortcutStore.updateShortcut(shortcutId, combo.rawString);
   if (!res.success) {
     emit('error', res.message || '快捷键冲突');
   } else {
-    emit('update:modelValue', result);
+    emit('update:modelValue', combo.rawString);
   }
   isRecording.value = false;
 };
@@ -106,7 +89,7 @@ const handleClear = () => {
           @keydown="handleKeyDown"
           @blur="stopRecording"
         >
-          <span class="shortcut-text">{{ isRecording ? '正在录制...' : (modelValue || '无') }}</span>
+          <span class="shortcut-text">{{ isRecording ? '正在录制...' : displayShortcut }}</span>
           <span v-if="isRecording" class="rec-badge">REC</span>
         </div>
 
