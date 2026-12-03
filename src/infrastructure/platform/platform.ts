@@ -1,4 +1,16 @@
-import type { SettingPlatform } from '../../domain/settings/SettingDefinition';
+import {
+  assertUnreachablePlatform,
+  getPlatformCapabilities,
+  type PlatformCapabilities,
+  type RuntimePlatform
+} from '../../domain/platform/RuntimePlatform';
+
+export {
+  assertUnreachablePlatform,
+  getPlatformCapabilities,
+  type PlatformCapabilities,
+  type RuntimePlatform
+};
 
 export type OsPlatform = 'darwin' | 'win32' | 'linux' | 'unknown';
 
@@ -62,12 +74,33 @@ export const isMacOS = (): boolean => getOsPlatform() === 'darwin';
  * - electron：作为独立桌面应用运行（preload 注入了 window.desktop）
  * - browser：普通浏览器，仅用于开发调试或网页版
  */
-export const getRuntimePlatform = (): SettingPlatform => {
+export const getRuntimePlatform = (): RuntimePlatform => {
   if (typeof window === 'undefined') return 'browser';
   if (typeof window.utools !== 'undefined') return 'utools';
   if (window.desktop?.platform === 'electron') return 'electron';
   return 'browser';
 };
+
+/**
+ * 获取当前宿主操作系统的内核版本号。
+ */
+export const getOsRelease = (): string => {
+  if (typeof window === 'undefined') return '';
+  const platform = getRuntimePlatform();
+  switch (platform) {
+    case 'electron':
+      return window.desktop?.osRelease ?? '';
+    case 'utools':
+      return window.services?.runtime?.osRelease ?? '';
+    case 'browser':
+      return '';
+    default:
+      return assertUnreachablePlatform(platform);
+  }
+};
+
+export const getCurrentPlatformCapabilities = (): PlatformCapabilities =>
+  getPlatformCapabilities(getRuntimePlatform());
 
 export const isUTools = (): boolean => getRuntimePlatform() === 'utools';
 export const isElectron = (): boolean => getRuntimePlatform() === 'electron';

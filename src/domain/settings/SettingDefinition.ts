@@ -1,10 +1,12 @@
+import type { RuntimePlatform } from '../platform/RuntimePlatform';
+
 export interface SettingCodec<TValue> {
   decode(value: unknown): TValue | undefined;
   encode(value: TValue): string;
 }
 
 /** 设置可生效的运行平台；未声明 platforms 的设置在所有平台可用。 */
-export type SettingPlatform = 'utools' | 'electron' | 'browser';
+export type SettingPlatform = RuntimePlatform;
 
 export interface SettingDefinition<TKey extends string, TValue> {
   key: TKey;
