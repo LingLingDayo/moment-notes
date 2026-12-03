@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   buildDetachedNoteWindowBrowserUrl,
   buildDetachedNoteWindowPath,
@@ -16,6 +16,9 @@ import {
 } from './detachedNoteWindow';
 
 describe('detachedNoteWindow', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
   it('应从独立便签窗口参数中解析便签 ID', () => {
     expect(getDetachedNoteId('?view=detached-note&noteId=note-1')).toBe('note-1');
     expect(isDetachedNoteWindow('?view=detached-note&noteId=note-1')).toBe(true);
@@ -200,6 +203,17 @@ describe('detachedNoteWindow', () => {
     expect(isWindowsRuntime('win32')).toBe(true);
     expect(isWindowsRuntime('darwin')).toBe(false);
     expect(isWindowsRuntime()).toBe(false);
+  });
+
+  it('无 window 的 Node 环境下即使 navigator 为 MacIntel 也不应误判为 macOS 窗口配置', () => {
+    vi.stubGlobal('navigator', { platform: 'MacIntel', userAgent: 'Macintosh' });
+    const options = createDetachedNoteWindowOptions({
+      id: 'note-node',
+      title: 'Node 便签',
+      backgroundColor: '#ffffff'
+    });
+    expect(options.hasShadow).toBe(false);
+    expect(options.roundedCorners).toBe(false);
   });
 });
 

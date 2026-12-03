@@ -2,8 +2,7 @@
 import { onMounted, onUnmounted } from 'vue';
 import { useStickyNotesStore } from '@stores/stickyNotes';
 import { useDesktopStore } from '@stores/desktopStore';
-import { getPlatformCapabilities, getRuntimePlatform } from '@utils/storage';
-import { assertUnreachablePlatform } from './infrastructure/platform/platform';
+import { assertUnreachablePlatform, getPlatformCapabilities, getRuntimePlatform } from '@utils/storage';
 import Dashboard from '@views/Dashboard.vue';
 import ImagePreviewModal from '@components/ImagePreviewModal.vue';
 import NotePreviewModal from '@components/NotePreviewModal.vue';

@@ -6,9 +6,14 @@ import Toast from '@components/Toast.vue';
 import ConfirmModal from '@components/ConfirmModal.vue';
 import ImagePreviewModal from '@components/ImagePreviewModal.vue';
 import { COLOR_PRESETS, useStickyNotesStore } from '@stores/stickyNotes';
-import { getOsPlatform, getOsRelease, getPlatformCapabilities, getRuntimePlatform } from '@utils/storage';
+import {
+  assertUnreachablePlatform,
+  getOsPlatform,
+  getOsRelease,
+  getPlatformCapabilities,
+  getRuntimePlatform
+} from '@utils/storage';
 import { desktopBridge } from '../infrastructure/desktop/desktopBridge';
-import { assertUnreachablePlatform } from '../infrastructure/platform/platform';
 import { eventBus } from '../domain/events/DomainEventBus';
 import {
   applyRendererWindowBounds,

@@ -12,6 +12,7 @@ import {
 } from '../infrastructure/platform/platform';
 
 export {
+  assertUnreachablePlatform,
   getCurrentPlatformCapabilities,
   getOsPlatform,
   getOsRelease,
@@ -25,31 +26,41 @@ export { copyTextToClipboard, openExternalUrl, saveImageFromUrl, type SaveImageR
 
 const memoryFallback = new Map<string, string>();
 
+const runOnUtoolsDbStorage = <T>(
+  action: () => T,
+  errorMessage: string
+): { handled: true; value: T } | { handled: false } => {
+  const platform = getRuntimePlatform();
+  switch (platform) {
+    case 'utools':
+      try {
+        return { handled: true, value: action() };
+      } catch (e) {
+        console.error(errorMessage, e);
+      }
+      return { handled: false };
+    case 'electron':
+    case 'browser':
+      return { handled: false };
+    default:
+      return assertUnreachablePlatform(platform);
+  }
+};
+
 /**
- * 封装通用存储，在 uTools 下使用 dbStorage，在浏览器下使用 localStorage，在纯 Node 单元测试下使用内存 Map 兜底
+ * 封装通用存储，在 uTools 下使用 dbStorage，在桌面端与浏览器下使用 localStorage，在纯 Node 单元测试下使用内存 Map 兜底
  */
 export const storage = {
   getItem(key: string): string | null {
-    const platform = getRuntimePlatform();
-    switch (platform) {
-      case 'utools':
-        try {
-          const val = window.utools.dbStorage.getItem(key);
-          if (val === null || val === undefined) return null;
-          if (typeof val === 'object') {
-            return JSON.stringify(val);
-          }
-          return val;
-        } catch (e) {
-          console.error('uTools dbStorage.getItem error, falling back to localStorage:', e);
-        }
-        break;
-      case 'electron':
-      case 'browser':
-        break;
-      default:
-        assertUnreachablePlatform(platform);
-    }
+    const utoolsResult = runOnUtoolsDbStorage(() => {
+      const val = window.utools.dbStorage.getItem(key);
+      if (val === null || val === undefined) return null;
+      if (typeof val === 'object') {
+        return JSON.stringify(val);
+      }
+      return val;
+    }, 'uTools dbStorage.getItem error, falling back to localStorage:');
+    if (utoolsResult.handled) return utoolsResult.value;
 
     if (typeof localStorage !== 'undefined') {
       return localStorage.getItem(key);
@@ -58,22 +69,11 @@ export const storage = {
   },
 
   setItem(key: string, value: string): void {
-    const platform = getRuntimePlatform();
-    switch (platform) {
-      case 'utools':
-        try {
-          window.utools.dbStorage.setItem(key, value);
-          return;
-        } catch (e) {
-          console.error('uTools dbStorage.setItem error, falling back to localStorage:', e);
-        }
-        break;
-      case 'electron':
-      case 'browser':
-        break;
-      default:
-        assertUnreachablePlatform(platform);
-    }
+    const utoolsResult = runOnUtoolsDbStorage(
+      () => window.utools.dbStorage.setItem(key, value),
+      'uTools dbStorage.setItem error, falling back to localStorage:'
+    );
+    if (utoolsResult.handled) return;
 
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(key, value);
@@ -83,22 +83,11 @@ export const storage = {
   },
 
   removeItem(key: string): void {
-    const platform = getRuntimePlatform();
-    switch (platform) {
-      case 'utools':
-        try {
-          window.utools.dbStorage.removeItem(key);
-          return;
-        } catch (e) {
-          console.error('uTools dbStorage.removeItem error, falling back to localStorage:', e);
-        }
-        break;
-      case 'electron':
-      case 'browser':
-        break;
-      default:
-        assertUnreachablePlatform(platform);
-    }
+    const utoolsResult = runOnUtoolsDbStorage(
+      () => window.utools.dbStorage.removeItem(key),
+      'uTools dbStorage.removeItem error, falling back to localStorage:'
+    );
+    if (utoolsResult.handled) return;
 
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(key);
@@ -110,8 +99,8 @@ export const storage = {
 
 /**
  * 粘贴文本到鼠标光标处
- * 如果在 uTools 环境，自动隐藏插件窗口并粘贴
- * 如果在浏览器环境，写入剪切板并提示
+ * - uTools 环境下自动隐藏插件窗口并模拟粘贴
+ * - Electron 桌面端与浏览器环境下写入剪贴板并提示
  */
 export const pasteTextToCursor = async (text: string): Promise<boolean> => {
   const platform = getRuntimePlatform();
@@ -169,8 +158,9 @@ export const pasteTextToCursor = async (text: string): Promise<boolean> => {
 
 /**
  * 保存文本内容为本地文件
- * 优先在 uTools 下通过 window.services 写入下载文件夹
- * 浏览器环境降级为 Blob 触发文件下载
+ * - uTools：弹出保存框并通过 window.services.writeTextFile 写盘
+ * - Electron：通过 desktopBridge 调用主进程保存框与写盘
+ * - 浏览器或失败降级：触发 Blob 下载
  * @returns {'success' | 'canceled' | 'fallback'} 保存状态
  */
 export const downloadOrWriteFile = (

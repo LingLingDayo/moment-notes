@@ -1,7 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import { storage, getRuntimePlatform, type RuntimePlatform } from '@utils/storage';
-import { assertUnreachablePlatform } from '../infrastructure/platform/platform';
+import { assertUnreachablePlatform, getRuntimePlatform, storage, type RuntimePlatform } from '@utils/storage';
 import { NoteType, CategoryViewSetting, BackupData, DoubleClickNoteAction } from '@type';
 import { eventBus, DomainEvent, ToastPayload } from '../domain/events/DomainEventBus';
 import { settingRepository } from '../infrastructure/storage/SettingRepository';

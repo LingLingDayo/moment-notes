@@ -219,6 +219,7 @@ export const isWindowsRuntime = (platform?: string): boolean => {
 };
 
 const resolveDetachedWindowPlatform = (): string | undefined => {
+  if (typeof window === 'undefined') return undefined;
   const osPlatform = getOsPlatform();
   return osPlatform === 'unknown' ? undefined : osPlatform;
 };
