@@ -25,7 +25,14 @@ const IGNORED_SYSTEM_PROCESSES = new Set([
   'searchapp.exe',
   'textinputhost.exe',
   'lockapp.exe',
-  'applicationframehost.exe'
+  'applicationframehost.exe',
+  'com.apple.dock',
+  'com.apple.systemuiserver',
+  'com.apple.controlcenter',
+  'com.apple.notificationcenterui',
+  'com.apple.spotlight',
+  'com.apple.loginwindow',
+  'com.apple.windowmanager'
 ]);
 
 /**

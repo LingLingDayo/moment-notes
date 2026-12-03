@@ -1,6 +1,7 @@
 import { computed, getCurrentInstance, onUnmounted, reactive, ref, watch } from 'vue';
 import { useDesktopStore } from '@stores/desktopStore';
 import { useUiStore } from '@stores/uiStore';
+import { getOsPlatform, isMacOS } from '@utils/storage';
 import {
   formatDefaultDisplayName,
   isProcessExcluded,
@@ -185,18 +186,33 @@ export function useExcludedAppsEditor() {
     }
   };
 
+  const pickFilesTooltip = computed(() =>
+    isMacOS()
+      ? '直接选择应用程序目录中的 .app 软件'
+      : '直接选择桌面快捷方式或安装目录里的程序'
+  );
+
+  const manualInputPlaceholder = computed(() =>
+    isMacOS()
+      ? '输入应用名或 Bundle ID（如 WeChat、com.tencent.xinWeChat）'
+      : '输入程序名（如 WeChat、GenshinImpact.exe）或完整路径'
+  );
+
   const submitManualInput = async (): Promise<void> => {
+    const mac = isMacOS();
     const raw = manualInput.value.trim();
     if (!raw) {
-      manualError.value = '请输入程序名称，例如 WeChat 或 GenshinImpact.exe';
+      manualError.value = mac
+        ? '请输入应用名称或 Bundle ID，例如 WeChat 或 com.tencent.xinWeChat'
+        : '请输入程序名称，例如 WeChat 或 GenshinImpact.exe';
       return;
     }
-    if (raw.toLowerCase().endsWith('.lnk')) {
+    if (!mac && raw.toLowerCase().endsWith('.lnk')) {
       manualError.value = '快捷方式请使用上方的「选程序 / 快捷方式」按钮直接选择';
       return;
     }
 
-    const processName = normalizeProcessName(raw);
+    const processName = normalizeProcessName(raw, { platform: getOsPlatform() });
     if (!processName) {
       manualError.value = '程序名称格式无效，请检查是否包含非法字符';
       return;
@@ -245,6 +261,8 @@ export function useExcludedAppsEditor() {
     manualInputOpen,
     manualInput,
     manualError,
+    pickFilesTooltip,
+    manualInputPlaceholder,
     isExcluded,
     togglePicker,
     closePicker,

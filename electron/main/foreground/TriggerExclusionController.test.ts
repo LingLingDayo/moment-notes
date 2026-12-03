@@ -137,6 +137,31 @@ describe('TriggerExclusionController', () => {
     controller.dispose();
     expect(foregroundApps.releaseWatcher).toHaveBeenCalledWith('exclusion');
   });
+
+  it('macOS 手动输入 .app 名称时可通过 executablePath 命中前台应用快照', () => {
+    const { foregroundApps, triggers, emitForeground } = createMockHarness();
+    const controller = new TriggerExclusionController({
+      foregroundApps,
+      triggers,
+      selfPid: 9999
+    });
+
+    controller.update({
+      triggerEnabled: true,
+      excludedApps: [{ processName: 'wechat.app', displayName: 'WeChat' }]
+    });
+
+    emitForeground({
+      pid: 300,
+      processName: 'com.tencent.xinwechat',
+      displayName: '微信',
+      windowTitle: '',
+      executablePath: '/Applications/WeChat.app'
+    });
+    expect(controller.isCurrentlyExcluded()).toBe(true);
+
+    controller.dispose();
+  });
 });
 
 describe('isIgnorableSystemSnapshot', () => {

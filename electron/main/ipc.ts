@@ -82,7 +82,7 @@ export const registerIpc = ({
     const problem = validateGlobalTrigger(trigger);
     if (problem) return { ok: false, backend: 'none', message: problem };
 
-    const excludedApps = parseExcludedApps(settings.excludedApps) ?? [];
+    const excludedApps = parseExcludedApps(settings.excludedApps, { platform: process.platform }) ?? [];
     exclusionController.update({ triggerEnabled: trigger.enabled, excludedApps });
 
     return triggers.apply(trigger);

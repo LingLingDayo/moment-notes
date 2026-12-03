@@ -24,6 +24,8 @@ const {
   manualInputOpen,
   manualInput,
   manualError,
+  pickFilesTooltip,
+  manualInputPlaceholder,
   isExcluded,
   togglePicker,
   closePicker,
@@ -73,7 +75,7 @@ const {
         <button
           type="button"
           class="add-btn"
-          data-tooltip="直接选择桌面快捷方式或安装目录里的程序"
+          :data-tooltip="pickFilesTooltip"
           @click="pickFromFiles"
         >
           <FolderOpen class="btn-icon" />
@@ -122,7 +124,7 @@ const {
             v-model="manualInput"
             type="text"
             class="manual-input"
-            placeholder="输入程序名（如 WeChat、GenshinImpact.exe）或完整路径"
+            :placeholder="manualInputPlaceholder"
             @keydown.enter.prevent="submitManualInput"
           />
           <button type="button" class="manual-submit-btn" @click="submitManualInput">

@@ -1,7 +1,7 @@
-import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { app, dialog, shell, type BrowserWindow, type OpenDialogOptions } from 'electron';
+import { app, dialog, type BrowserWindow, type OpenDialogOptions } from 'electron';
 import {
   formatDefaultDisplayName,
   normalizeProcessName,
@@ -9,11 +9,16 @@ import {
   type PickAppFilesResult,
   type RunningAppInfo
 } from '../../../src/domain/desktop/ExcludedApp';
+import {
+  createMacForegroundWatcherScript,
+  createMacInspectAppBundlesScript,
+  createMacListVisibleAppsScript
+} from './macScripts';
 import { isIgnorableSystemSnapshot, type ForegroundAppSnapshot } from './types';
+import { resolveWindowsPickedFiles } from './winResolver';
 import {
   createForegroundWatcherScript,
   createListVisibleAppsScript,
-  createReadExeDescriptionsScript,
   encodePowerShellCommand
 } from './winScripts';
 
@@ -24,6 +29,10 @@ const MAX_WATCHER_RESTARTS = 3;
 const MAX_ICON_QUERY_PATHS = 200;
 
 export type ForegroundChangeListener = (snapshot: ForegroundAppSnapshot) => void;
+
+export interface ForegroundAppServiceOptions {
+  platform?: typeof process.platform;
+}
 
 const toPowerShellArgs = (script: string): string[] => [
   '-NoProfile',
@@ -66,15 +75,16 @@ const toRunningAppInfo = (snapshot: ForegroundAppSnapshot, iconDataUrl?: string)
 });
 
 /**
- * 桌面端前台应用服务（Windows）：
- * 负责按需启停常驻前台窗口监听、枚举运行中应用、解析快捷方式/可执行文件以及切窗口自动识别。
+ * 桌面端前台应用服务（支持 Windows 与 macOS）：
+ * 负责按需启停常驻前台窗口监听、枚举运行中应用、解析应用文件以及切窗口自动识别。
  */
 export class ForegroundAppService {
   private readonly iconCache = new Map<string, string>();
   private readonly listeners = new Set<ForegroundChangeListener>();
   private readonly watcherOwners = new Set<string>();
+  private readonly platform: typeof process.platform;
 
-  private watcherProcess: ChildProcessWithoutNullStreams | null = null;
+  private watcherProcess: ChildProcess | null = null;
   private watcherStopTimer: ReturnType<typeof setTimeout> | null = null;
   private watcherRestartTimer: ReturnType<typeof setTimeout> | null = null;
   private restartAttempts = 0;
@@ -90,7 +100,21 @@ export class ForegroundAppService {
     pendingCandidate: ForegroundAppSnapshot | null;
   } | null = null;
 
-  private readonly isWindows = process.platform === 'win32';
+  constructor(options: ForegroundAppServiceOptions = {}) {
+    this.platform = options.platform ?? process.platform;
+  }
+
+  private get isWindows(): boolean {
+    return this.platform === 'win32';
+  }
+
+  private get isMac(): boolean {
+    return this.platform === 'darwin';
+  }
+
+  private get isSupportedPlatform(): boolean {
+    return this.isWindows || this.isMac;
+  }
 
   getCurrentApp(): ForegroundAppSnapshot | null {
     return this.currentSnapshot;
@@ -102,7 +126,7 @@ export class ForegroundAppService {
   }
 
   acquireWatcher(ownerId: string): void {
-    if (!this.isWindows || this.disposed) return;
+    if (!this.isSupportedPlatform || this.disposed) return;
     this.watcherOwners.add(ownerId);
     this.clearWatcherStopTimer();
     this.ensureWatcherRunning();
@@ -124,10 +148,12 @@ export class ForegroundAppService {
   }
 
   async listRunningApps(): Promise<RunningAppInfo[]> {
-    if (!this.isWindows || this.disposed) return [];
+    if (!this.isSupportedPlatform || this.disposed) return [];
 
     try {
-      const stdout = await this.execPowerShell(createListVisibleAppsScript(process.pid));
+      const stdout = this.isMac
+        ? await this.execOsaScript(createMacListVisibleAppsScript(process.pid))
+        : await this.execPowerShell(createListVisibleAppsScript(process.pid));
       const parsed = JSON.parse(stdout || '[]');
       if (!Array.isArray(parsed)) return [];
 
@@ -159,22 +185,29 @@ export class ForegroundAppService {
     parentWindow: BrowserWindow | null,
     beforeOpenDialog: () => void
   ): Promise<PickAppFilesResult> {
-    if (!this.isWindows) {
+    if (!this.isSupportedPlatform) {
       return { status: 'failed', apps: [], message: '当前系统不支持选择桌面程序' };
     }
 
     try {
       beforeOpenDialog();
-      const options: OpenDialogOptions = {
-        title: '选择要屏蔽的软件或快捷方式',
-        defaultPath: app.getPath('desktop'),
-        properties: ['openFile', 'multiSelections'],
-        filters: [
-          { name: '应用与快捷方式', extensions: ['exe', 'lnk'] },
-          { name: '应用程序 (*.exe)', extensions: ['exe'] },
-          { name: '快捷方式 (*.lnk)', extensions: ['lnk'] }
-        ]
-      };
+      const options: OpenDialogOptions = this.isMac
+        ? {
+            title: '选择要屏蔽的应用程序',
+            defaultPath: '/Applications',
+            properties: ['openFile', 'multiSelections'],
+            filters: [{ name: '应用程序 (*.app)', extensions: ['app'] }]
+          }
+        : {
+            title: '选择要屏蔽的软件或快捷方式',
+            defaultPath: app.getPath('desktop'),
+            properties: ['openFile', 'multiSelections'],
+            filters: [
+              { name: '应用与快捷方式', extensions: ['exe', 'lnk'] },
+              { name: '应用程序 (*.exe)', extensions: ['exe'] },
+              { name: '快捷方式 (*.lnk)', extensions: ['lnk'] }
+            ]
+          };
       const result = parentWindow
         ? await dialog.showOpenDialog(parentWindow, options)
         : await dialog.showOpenDialog(options);
@@ -183,7 +216,13 @@ export class ForegroundAppService {
         return { status: 'canceled', apps: [] };
       }
 
-      return await this.resolvePickedFiles(result.filePaths);
+      if (this.isMac) {
+        return await this.resolveMacPickedFiles(result.filePaths);
+      }
+      return await resolveWindowsPickedFiles(result.filePaths, {
+        execPowerShell: (script, stdinInput) => this.execPowerShell(script, stdinInput),
+        getAppIcons: paths => this.getAppIcons(paths)
+      });
     } catch (error) {
       console.error('[foreground] 选择程序文件失败:', error);
       return {
@@ -195,8 +234,11 @@ export class ForegroundAppService {
   }
 
   captureNextForegroundApp(onCaptured: () => void): Promise<CaptureNextAppResult> {
-    if (!this.isWindows) {
-      return Promise.resolve({ status: 'unsupported', message: '切窗口识别目前仅支持 Windows 桌面端' });
+    if (!this.isSupportedPlatform) {
+      return Promise.resolve({
+        status: 'unsupported',
+        message: '切窗口识别目前仅支持 Windows 与 macOS 桌面端'
+      });
     }
     if (this.disposed) {
       return Promise.resolve({ status: 'canceled' });
@@ -229,10 +271,15 @@ export class ForegroundAppService {
   }
 
   async getAppIcons(executablePaths: readonly string[]): Promise<Record<string, string>> {
-    if (!this.isWindows || executablePaths.length === 0) return {};
+    if (!this.isSupportedPlatform || executablePaths.length === 0) return {};
 
+    const requiredSuffix = this.isMac ? '.app' : '.exe';
     const uniquePaths = Array.from(
-      new Set(executablePaths.filter(p => typeof p === 'string' && p.trim().toLowerCase().endsWith('.exe')))
+      new Set(
+        executablePaths.filter(
+          p => typeof p === 'string' && p.trim().toLowerCase().endsWith(requiredSuffix)
+        )
+      )
     ).slice(0, MAX_ICON_QUERY_PATHS);
 
     const result: Record<string, string> = {};
@@ -255,90 +302,50 @@ export class ForegroundAppService {
     this.listeners.clear();
   }
 
-  private async resolvePickedFiles(filePaths: readonly string[]): Promise<PickAppFilesResult> {
-    const candidates: Array<{ processName: string; executablePath: string; preferredName?: string }> = [];
-    const exePathsForDescription: string[] = [];
+  private async resolveMacPickedFiles(filePaths: readonly string[]): Promise<PickAppFilesResult> {
+    const validPaths = filePaths.filter(p => p.trim().toLowerCase().endsWith('.app'));
+    if (validPaths.length === 0) {
+      return { status: 'failed', apps: [], message: '未找到有效的 .app 应用程序' };
+    }
 
-    for (const filePath of filePaths) {
-      const ext = path.extname(filePath).toLowerCase();
-      if (ext === '.lnk') {
-        try {
-          const shortcut = shell.readShortcutLink(filePath);
-          const target = shortcut.target?.trim();
-          if (!target || !target.toLowerCase().endsWith('.exe')) continue;
-          const processName = normalizeProcessName(target);
-          if (!processName) continue;
-          candidates.push({
-            processName,
-            executablePath: target,
-            preferredName: path.basename(filePath, '.lnk').trim()
-          });
-          exePathsForDescription.push(target);
-        } catch {
-          // 损坏或无权限读取的快捷方式静默跳过
-        }
-      } else if (ext === '.exe') {
-        const processName = normalizeProcessName(filePath);
-        if (!processName) continue;
-        candidates.push({ processName, executablePath: filePath });
-        exePathsForDescription.push(filePath);
+    let metaByPath: Record<string, { bundleId?: string; displayName?: string }> = {};
+    try {
+      const stdout = await this.execOsaScript(createMacInspectAppBundlesScript(validPaths));
+      if (stdout) {
+        metaByPath = JSON.parse(stdout) as Record<string, { bundleId?: string; displayName?: string }>;
       }
+    } catch {
+      // 元信息读取失败时兜底使用 .app 文件名
     }
 
-    if (candidates.length === 0) {
-      return { status: 'failed', apps: [], message: '未找到有效的 .exe 应用程序目标' };
-    }
-
-    const [descriptions, icons] = await Promise.all([
-      this.readExeDescriptions(exePathsForDescription),
-      this.getAppIcons(exePathsForDescription)
-    ]);
-
+    const icons = await this.getAppIcons(validPaths);
     const seen = new Set<string>();
     const apps: RunningAppInfo[] = [];
 
-    for (const item of candidates) {
-      if (seen.has(item.processName)) continue;
-      seen.add(item.processName);
-      const displayName =
-        item.preferredName ||
-        descriptions[item.executablePath] ||
-        formatDefaultDisplayName(item.processName);
+    for (const appPath of validPaths) {
+      const meta = metaByPath[appPath];
+      const fallbackName = path.basename(appPath, '.app').trim();
+      const processName = normalizeProcessName(meta?.bundleId || appPath, { platform: 'darwin' });
+      if (!processName || seen.has(processName)) continue;
+      seen.add(processName);
+
+      const displayName = meta?.displayName?.trim() || fallbackName || formatDefaultDisplayName(processName);
       apps.push({
-        processName: item.processName,
+        processName,
         displayName,
         windowTitle: '',
-        executablePath: item.executablePath,
-        ...(icons[item.executablePath] ? { iconDataUrl: icons[item.executablePath] } : {})
+        executablePath: appPath,
+        ...(icons[appPath] ? { iconDataUrl: icons[appPath] } : {})
       });
     }
 
-    return { status: 'selected', apps };
-  }
-
-  private async readExeDescriptions(paths: readonly string[]): Promise<Record<string, string>> {
-    const unique = Array.from(new Set(paths)).filter(Boolean);
-    if (unique.length === 0) return {};
-
-    try {
-      const stdout = await this.execPowerShell(
-        createReadExeDescriptionsScript(),
-        JSON.stringify(unique)
-      );
-      if (!stdout) return {};
-      const parsed = JSON.parse(stdout) as Record<string, unknown>;
-      const result: Record<string, string> = {};
-      for (const [key, val] of Object.entries(parsed)) {
-        if (typeof val === 'string' && val.trim()) result[key] = val.trim();
-      }
-      return result;
-    } catch {
-      return {};
-    }
+    return apps.length > 0
+      ? { status: 'selected', apps }
+      : { status: 'failed', apps: [], message: '未找到有效的 .app 应用程序' };
   }
 
   private async loadIconDataUrl(exePath: string): Promise<string | undefined> {
-    const cacheKey = exePath.toLowerCase();
+    const cacheKey = this.isWindows ? exePath.toLowerCase() : exePath;
     const cached = this.iconCache.get(cacheKey);
     if (cached) return cached;
 
@@ -375,18 +382,39 @@ export class ForegroundAppService {
     });
   }
 
+  private execOsaScript(script: string): Promise<string> {
+    return new Promise((resolve, reject) => {
+      execFile(
+        'osascript',
+        ['-l', 'JavaScript', '-e', script],
+        { maxBuffer: 4 * 1024 * 1024 },
+        (error, stdout) => {
+          if (error) {
+            reject(error);
+            return;
+          }
+          resolve(stdout.trim());
+        }
+      );
+    });
+  }
+
   private ensureWatcherRunning(): void {
     if (this.watcherProcess || this.disposed) return;
 
-    const child = spawn('powershell.exe', toPowerShellArgs(createForegroundWatcherScript()), {
-      windowsHide: true,
-      stdio: ['pipe', 'pipe', 'pipe']
-    });
+    const child = this.isMac
+      ? spawn('osascript', ['-l', 'JavaScript', '-e', createMacForegroundWatcherScript()], {
+          stdio: ['ignore', 'pipe', 'pipe']
+        })
+      : spawn('powershell.exe', toPowerShellArgs(createForegroundWatcherScript()), {
+          windowsHide: true,
+          stdio: ['pipe', 'pipe', 'pipe']
+        });
     this.watcherProcess = child;
     this.stdoutBuffer = '';
 
-    child.stdout.setEncoding('utf8');
-    child.stdout.on('data', (chunk: string) => {
+    child.stdout?.setEncoding('utf8');
+    child.stdout?.on('data', (chunk: string) => {
       this.stdoutBuffer += chunk;
       const lines = this.stdoutBuffer.split(/\r?\n/);
       this.stdoutBuffer = lines.pop() ?? '';
@@ -397,8 +425,8 @@ export class ForegroundAppService {
       }
     });
 
-    child.stderr.setEncoding('utf8');
-    child.stderr.on('data', (chunk: string) => {
+    child.stderr?.setEncoding('utf8');
+    child.stderr?.on('data', (chunk: string) => {
       const text = chunk.trim();
       if (text) console.warn('[foreground] watcher stderr:', text);
     });
@@ -489,8 +517,18 @@ export class ForegroundAppService {
     const child = this.watcherProcess;
     this.watcherProcess = null;
     if (!child) return;
+
+    if (this.isMac) {
+      try {
+        child.kill('SIGTERM');
+      } catch {
+        // ignore
+      }
+      return;
+    }
+
     try {
-      child.stdin.end();
+      child.stdin?.end();
     } catch {
       // ignore
     }

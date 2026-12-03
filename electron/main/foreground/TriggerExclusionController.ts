@@ -82,7 +82,12 @@ export class TriggerExclusionController {
       return;
     }
 
-    this.setExcludedState(isProcessExcluded(snapshot.processName, this.excludedApps));
+    const excluded =
+      isProcessExcluded(snapshot.processName, this.excludedApps) ||
+      (snapshot.executablePath
+        ? isProcessExcluded(snapshot.executablePath, this.excludedApps)
+        : false);
+    this.setExcludedState(excluded);
   }
 
   private setExcludedState(excluded: boolean): void {

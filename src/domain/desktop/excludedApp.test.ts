@@ -38,6 +38,15 @@ describe('ExcludedApp 领域模型', () => {
       expect(normalizeProcessName('bad*name.exe')).toBeNull();
       expect(normalizeProcessName('bad?name')).toBeNull();
     });
+
+    it('支持 macOS .app 路径、Bundle ID 与 darwin 裸名规范化', () => {
+      expect(normalizeProcessName('/Applications/WeChat.app')).toBe('wechat.app');
+      expect(normalizeProcessName('/Applications/WeChat.app/Contents/MacOS/WeChat')).toBe('wechat.app');
+      expect(normalizeProcessName('.app')).toBeNull();
+      expect(normalizeProcessName('com.tencent.xinWeChat')).toBe('com.tencent.xinwechat');
+      expect(normalizeProcessName('WeChat', { platform: 'darwin' })).toBe('wechat.app');
+      expect(formatDefaultDisplayName('wechat.app')).toBe('wechat');
+    });
   });
 
   describe('parseExcludedAppRule 与 parseExcludedApps', () => {

@@ -108,4 +108,29 @@ describe('useExcludedAppsEditor', () => {
     expect(cancelSpy).toHaveBeenCalledTimes(1);
     expect(editor.isCapturing.value).toBe(false);
   });
+
+  it('macOS 环境下手动输入裸名称应补全 .app，并支持 Bundle ID 与平台文案', async () => {
+    (globalThis as any).window.desktop.osPlatform = 'darwin';
+
+    const desktopStore = useDesktopStore();
+    await desktopStore.init();
+
+    const editor = useExcludedAppsEditor();
+    expect(editor.pickFilesTooltip.value).toContain('.app');
+    expect(editor.manualInputPlaceholder.value).toContain('Bundle ID');
+
+    editor.manualInput.value = 'Safari';
+    await editor.submitManualInput();
+    expect(desktopStore.excludedApps).toContainEqual({
+      processName: 'safari.app',
+      displayName: 'safari'
+    });
+
+    editor.manualInput.value = 'com.tencent.xinWeChat';
+    await editor.submitManualInput();
+    expect(desktopStore.excludedApps).toContainEqual({
+      processName: 'com.tencent.xinwechat',
+      displayName: 'com.tencent.xinwechat'
+    });
+  });
 });
