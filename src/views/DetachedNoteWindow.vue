@@ -6,8 +6,9 @@ import Toast from '@components/Toast.vue';
 import ConfirmModal from '@components/ConfirmModal.vue';
 import ImagePreviewModal from '@components/ImagePreviewModal.vue';
 import { COLOR_PRESETS, useStickyNotesStore } from '@stores/stickyNotes';
-import { isElectron, isUTools } from '@utils/storage';
+import { getOsPlatform, getOsRelease, getPlatformCapabilities, getRuntimePlatform } from '@utils/storage';
 import { desktopBridge } from '../infrastructure/desktop/desktopBridge';
+import { assertUnreachablePlatform } from '../infrastructure/platform/platform';
 import { eventBus } from '../domain/events/DomainEventBus';
 import {
   applyRendererWindowBounds,
@@ -22,15 +23,13 @@ import type { Note } from '@type';
 
 const store = useStickyNotesStore();
 const noteId = getDetachedNoteId();
-const supportsNativeWindowControls = isUTools() || isElectron();
+const platform = getRuntimePlatform();
+const capabilities = getPlatformCapabilities(platform);
 const isReady = ref(false);
 const isAlwaysOnTop = ref(false);
 const isMaximized = ref(false);
 const isEntered = ref(false);
-const isWin10ClientClip = isWindows10ClientEdgeClip(
-  window.services?.runtime?.platform ?? '',
-  window.services?.runtime?.osRelease ?? ''
-);
+const isWin10ClientClip = isWindows10ClientEdgeClip(getOsPlatform(), getOsRelease());
 const rendererRestoreBounds = ref<WindowBounds | null>(null);
 const unsubscribeCallbacks: Array<() => void> = [];
 
@@ -71,36 +70,56 @@ const closeWindow = () => {
 
 const toggleAlwaysOnTop = () => {
   if (!noteId) return;
-  if (isUTools() && window.services?.detachedNote) {
-    isAlwaysOnTop.value = !isAlwaysOnTop.value;
-    window.services.detachedNote.requestAlwaysOnTop(noteId, isAlwaysOnTop.value);
-    return;
-  }
-  if (isElectron()) {
-    isAlwaysOnTop.value = !isAlwaysOnTop.value;
-    desktopBridge.setDetachedWindowAlwaysOnTop(isAlwaysOnTop.value);
+  switch (platform) {
+    case 'utools':
+      if (!window.services?.detachedNote) return;
+      isAlwaysOnTop.value = !isAlwaysOnTop.value;
+      window.services.detachedNote.requestAlwaysOnTop(noteId, isAlwaysOnTop.value);
+      break;
+    case 'electron':
+      isAlwaysOnTop.value = !isAlwaysOnTop.value;
+      desktopBridge.setDetachedWindowAlwaysOnTop(isAlwaysOnTop.value);
+      break;
+    case 'browser':
+      break;
+    default:
+      assertUnreachablePlatform(platform);
   }
 };
 
 const minimizeWindow = () => {
   if (!noteId) return;
-  if (isUTools()) {
-    if (window.services?.detachedNote?.requestMinimize) {
-      window.services.detachedNote.requestMinimize(noteId);
-    } else if (window.utools?.sendToParent) {
-      window.utools.sendToParent('moment-notes:detached-note-minimize', noteId);
-    }
-    return;
-  }
-  if (isElectron()) {
-    desktopBridge.minimizeDetachedWindow();
+  switch (platform) {
+    case 'utools':
+      if (window.services?.detachedNote?.requestMinimize) {
+        window.services.detachedNote.requestMinimize(noteId);
+      } else if (window.utools?.sendToParent) {
+        window.utools.sendToParent('moment-notes:detached-note-minimize', noteId);
+      }
+      break;
+    case 'electron':
+      desktopBridge.minimizeDetachedWindow();
+      break;
+    case 'browser':
+      break;
+    default:
+      assertUnreachablePlatform(platform);
   }
 };
 
 const toggleMaximize = () => {
   const currentBounds = getCurrentRendererWindowBounds();
-  if (isUTools() && window.services?.detachedNote && noteId) {
-    window.services.detachedNote.requestToggleMaximize(noteId, currentBounds);
+  switch (platform) {
+    case 'utools':
+      if (window.services?.detachedNote && noteId) {
+        window.services.detachedNote.requestToggleMaximize(noteId, currentBounds);
+      }
+      break;
+    case 'electron':
+    case 'browser':
+      break;
+    default:
+      assertUnreachablePlatform(platform);
   }
 
   const plan = computeDetachedNoteMaximizeToggle({
@@ -114,8 +133,17 @@ const toggleMaximize = () => {
 };
 
 const notifyParentChanged = () => {
-  if (!noteId || !isUTools() || !window.services?.detachedNote) return;
-  window.services.detachedNote.notifyParentChanged(noteId);
+  if (!noteId) return;
+  switch (platform) {
+    case 'utools':
+      window.services?.detachedNote?.notifyParentChanged(noteId);
+      break;
+    case 'electron':
+    case 'browser':
+      break;
+    default:
+      assertUnreachablePlatform(platform);
+  }
 };
 
 onMounted(() => {
@@ -123,32 +151,10 @@ onMounted(() => {
   document.body.classList.add('detached-note-window');
 
   store.loadData();
-  store.initTheme(isUTools());
+  store.initTheme(platform);
   isReady.value = true;
 
-  if (isUTools() && window.services?.detachedNote) {
-    unsubscribeCallbacks.push(
-      window.services.detachedNote.onRefreshRequested(() => {
-        store.reloadNotes();
-      }),
-      window.services.detachedNote.onMaximizeChanged((maximized: boolean) => {
-        isMaximized.value = maximized;
-        if (!maximized) {
-          rendererRestoreBounds.value = null;
-        }
-      }),
-      // 等主进程剥完 DWM 系统边框后再入场，不要在 focus 时抢先播放
-      window.services.detachedNote.onWindowShown
-        ? window.services.detachedNote.onWindowShown(() => {
-            playEnterAnimation();
-          })
-        : () => undefined
-    );
-    // 通知父窗口子窗口已挂载并就绪，可剥除边框并触发入场
-    if (noteId) {
-      window.services.detachedNote.notifyReady?.(noteId);
-    }
-  } else {
+  const registerStorageSync = () => {
     const handleStorage = (event: StorageEvent) => {
       if (event.key === 'sticky_notes_notes') {
         store.reloadNotes();
@@ -157,6 +163,42 @@ onMounted(() => {
     window.addEventListener('storage', handleStorage);
     unsubscribeCallbacks.push(() => window.removeEventListener('storage', handleStorage));
     playEnterAnimation();
+  };
+
+  switch (platform) {
+    case 'utools':
+      if (window.services?.detachedNote) {
+        unsubscribeCallbacks.push(
+          window.services.detachedNote.onRefreshRequested(() => {
+            store.reloadNotes();
+          }),
+          window.services.detachedNote.onMaximizeChanged((maximized: boolean) => {
+            isMaximized.value = maximized;
+            if (!maximized) {
+              rendererRestoreBounds.value = null;
+            }
+          }),
+          // 等主进程剥完 DWM 系统边框后再入场，不要在 focus 时抢先播放
+          window.services.detachedNote.onWindowShown
+            ? window.services.detachedNote.onWindowShown(() => {
+                playEnterAnimation();
+              })
+            : () => undefined
+        );
+        // 通知父窗口子窗口已挂载并就绪，可剥除边框并触发入场
+        if (noteId) {
+          window.services.detachedNote.notifyReady?.(noteId);
+        }
+      } else {
+        playEnterAnimation();
+      }
+      break;
+    case 'electron':
+    case 'browser':
+      registerStorageSync();
+      break;
+    default:
+      assertUnreachablePlatform(platform);
   }
 
   // 漏收 shown 时避免窗口一直透明；正常路径会先剥边再入场，此定时器只是兜底
@@ -198,7 +240,7 @@ onUnmounted(() => {
 
     <div class="window-controls">
       <button
-        v-if="supportsNativeWindowControls"
+        v-if="capabilities.nativeDetachedWindowControls"
         class="window-control pin-btn"
         :class="{ active: isAlwaysOnTop }"
         :aria-label="isAlwaysOnTop ? '取消窗口置顶' : '窗口置顶'"
@@ -208,7 +250,7 @@ onUnmounted(() => {
         <Pin class="window-control-icon pin-icon" />
       </button>
       <button
-        v-if="supportsNativeWindowControls"
+        v-if="capabilities.nativeDetachedWindowControls"
         class="window-control minimize-btn"
         aria-label="最小化到任务栏"
         data-tooltip="最小化到任务栏"

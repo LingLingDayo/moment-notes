@@ -2,7 +2,6 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useStickyNotesStore } from '@stores/stickyNotes';
 import { Plus, Trash2, Sun, Moon } from '@lucide/vue';
-import { isUTools } from '@utils/storage';
 import SearchSection from './SearchSection.vue';
 import SortPopover from './SortPopover.vue';
 import GridColumnsPopover from './GridColumnsPopover.vue';
@@ -34,7 +33,7 @@ onMounted(() => {
   document.addEventListener('click', closePopover);
 
   // 初始化主题并自动读取存储/系统设置
-  store.initTheme(isUTools());
+  store.initTheme();
 });
 
 onUnmounted(() => {

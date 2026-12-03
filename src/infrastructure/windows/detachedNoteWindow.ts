@@ -1,4 +1,4 @@
-import { isMacOS, isUTools } from '@utils/storage';
+import { assertUnreachablePlatform, getOsPlatform, getRuntimePlatform } from '../platform/platform';
 
 export const DETACHED_NOTE_VIEW = 'detached-note';
 export const DETACHED_NOTE_REFRESH_CHANNEL = 'moment-notes:detached-note-refresh';
@@ -215,22 +215,12 @@ export const isWindowsRuntime = (platform?: string): boolean => {
     return platform.trim().toLowerCase() === 'win32';
   }
   if (typeof window === 'undefined') return false;
-  if (typeof window.services?.runtime?.platform === 'string') {
-    return window.services.runtime.platform.trim().toLowerCase() === 'win32';
-  }
-  const utools = window.utools as (typeof window.utools & { isWindows?: () => boolean }) | undefined;
-  if (typeof utools?.isWindows === 'function') {
-    return Boolean(utools.isWindows());
-  }
-  return false;
+  return getOsPlatform() === 'win32';
 };
 
 const resolveDetachedWindowPlatform = (): string | undefined => {
-  if (typeof window === 'undefined') return undefined;
-  if (typeof window.services?.runtime?.platform === 'string') {
-    return window.services.runtime.platform;
-  }
-  return isMacOS() ? 'darwin' : undefined;
+  const osPlatform = getOsPlatform();
+  return osPlatform === 'unknown' ? undefined : osPlatform;
 };
 
 export const createDetachedNoteWindowOptions = (
@@ -356,8 +346,15 @@ export const subscribeDetachedNoteWindowEvents = (
 export const openDetachedNoteWindow = (
   options: DetachedNoteWindowOptions
 ): DetachedNoteWindowOpenResult => {
-  if (!isUTools()) {
-    return openBrowserFallback(options) ? 'browser' : 'failed';
+  const platform = getRuntimePlatform();
+  switch (platform) {
+    case 'electron':
+    case 'browser':
+      return openBrowserFallback(options) ? 'browser' : 'failed';
+    case 'utools':
+      break;
+    default:
+      return assertUnreachablePlatform(platform);
   }
 
   const existingWindow = detachedNoteWindows.get(options.id);

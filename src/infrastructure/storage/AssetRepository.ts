@@ -1,4 +1,4 @@
-import { isUTools } from '@utils/storage';
+import { assertUnreachablePlatform, getRuntimePlatform } from '../platform/platform';
 
 export interface AssetRecord {
   id: string;
@@ -255,7 +255,16 @@ export class EnvironmentAssetRepository implements IAssetRepository {
   private browserRepo = new IndexedDbAssetRepository();
 
   private get activeRepo(): IAssetRepository {
-    return isUTools() && window.utools?.db ? this.utoolsRepo : this.browserRepo;
+    const platform = getRuntimePlatform();
+    switch (platform) {
+      case 'utools':
+        return window.utools?.db ? this.utoolsRepo : this.browserRepo;
+      case 'electron':
+      case 'browser':
+        return this.browserRepo;
+      default:
+        return assertUnreachablePlatform(platform);
+    }
   }
 
   public get(id: string): Promise<Uint8Array | null> {

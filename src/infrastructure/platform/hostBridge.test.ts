@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { copyTextToClipboard, openExternalUrl, saveImageFromUrl } from './hostBridge';
-import { getRuntimePlatform, isUTools, isElectron, isBrowser } from './platform';
+import { getRuntimePlatform } from './platform';
 
 describe('platform & hostBridge 基础设施测试', () => {
   beforeEach(() => {
@@ -13,9 +13,12 @@ describe('platform & hostBridge 基础设施测试', () => {
 
   it('getRuntimePlatform 应准确识别当前运行形态', () => {
     expect(getRuntimePlatform()).toBe('browser');
-    expect(isBrowser()).toBe(true);
-    expect(isUTools()).toBe(false);
-    expect(isElectron()).toBe(false);
+
+    vi.stubGlobal('window', { desktop: { platform: 'electron' } });
+    expect(getRuntimePlatform()).toBe('electron');
+
+    vi.stubGlobal('window', { utools: {} });
+    expect(getRuntimePlatform()).toBe('utools');
   });
 
   it('copyTextToClipboard 降级使用 clipboard 或 execCommand', async () => {

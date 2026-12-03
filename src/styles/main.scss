@@ -355,9 +355,9 @@ html {
   }
 }
 
-/* uTools 环境下的精致 Fluent 风格滚动条与滚动平滑适配 */
-html.is-utools,
-.is-utools {
+/* 桌面宿主环境（uTools / Electron）下的精致 Fluent 风格滚动条与滚动平滑适配 */
+html.is-desktop-shell,
+.is-desktop-shell {
   background: linear-gradient(135deg, var(--bg-gradient-start) 0%, #ebf0f5 100%);
 
   &.dark-theme,

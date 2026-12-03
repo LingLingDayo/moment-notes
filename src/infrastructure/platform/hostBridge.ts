@@ -1,7 +1,7 @@
 import { getExtFromMime } from '../../domain/assets/assetCodec';
 import { base64ToUint8Array, uint8ArrayToBase64 } from '../assets/imageProcessor';
 import { desktopBridge } from '../desktop/desktopBridge';
-import { isUTools } from './platform';
+import { assertUnreachablePlatform, getRuntimePlatform } from './platform';
 
 export type SaveImageResult = 'success' | 'canceled' | 'fallback' | 'failed';
 
@@ -14,13 +14,23 @@ const IMAGE_EXT_PATTERN = /\.(png|jpe?g|webp|gif|svg|bmp|avif|ico)$/i;
  * - 降级使用 document.execCommand('copy')
  */
 export async function copyTextToClipboard(text: string): Promise<boolean> {
-  if (isUTools() && window.utools?.copyText) {
-    try {
-      window.utools.copyText(text);
-      return true;
-    } catch (e) {
-      console.warn('utools.copyText failed, falling back to navigator.clipboard:', e);
-    }
+  const platform = getRuntimePlatform();
+  switch (platform) {
+    case 'utools':
+      if (window.utools?.copyText) {
+        try {
+          window.utools.copyText(text);
+          return true;
+        } catch (e) {
+          console.warn('utools.copyText failed, falling back to navigator.clipboard:', e);
+        }
+      }
+      break;
+    case 'electron':
+    case 'browser':
+      break;
+    default:
+      assertUnreachablePlatform(platform);
   }
 
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -56,9 +66,19 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
  * 跨宿主环境在系统默认浏览器中打开外部链接
  */
 export function openExternalUrl(url: string): void {
-  if (isUTools() && window.utools?.shellOpenExternal) {
-    window.utools.shellOpenExternal(url);
-    return;
+  const platform = getRuntimePlatform();
+  switch (platform) {
+    case 'utools':
+      if (window.utools?.shellOpenExternal) {
+        window.utools.shellOpenExternal(url);
+        return;
+      }
+      break;
+    case 'electron':
+    case 'browser':
+      break;
+    default:
+      assertUnreachablePlatform(platform);
   }
   if (typeof window !== 'undefined') {
     window.open(url, '_blank', 'noopener,noreferrer');
@@ -184,40 +204,49 @@ export async function saveImageFromUrl(
 
   const filename = options?.filename || buildDefaultImageFilename(url, payload.ext);
 
-  if (isUTools() && typeof window !== 'undefined' && window.services?.writeImageFile && window.utools?.showSaveDialog) {
-    try {
-      const downloadsPath = window.utools.getPath('downloads');
-      const separator = downloadsPath.endsWith('/') || downloadsPath.endsWith('\\') ? '' : '/';
-      const defaultPath = `${downloadsPath}${separator}${filename}`;
+  const platform = getRuntimePlatform();
+  switch (platform) {
+    case 'utools':
+      if (typeof window !== 'undefined' && window.services?.writeImageFile && window.utools?.showSaveDialog) {
+        try {
+          const downloadsPath = window.utools.getPath('downloads');
+          const separator = downloadsPath.endsWith('/') || downloadsPath.endsWith('\\') ? '' : '/';
+          const defaultPath = `${downloadsPath}${separator}${filename}`;
 
-      const savePath = window.utools.showSaveDialog({
-        title: '保存图片',
-        defaultPath,
-        buttonLabel: '保存',
-        filters: [
-          { name: 'Image Files', extensions: [payload.ext] },
-          { name: 'All Files', extensions: ['*'] }
-        ]
+          const savePath = window.utools.showSaveDialog({
+            title: '保存图片',
+            defaultPath,
+            buttonLabel: '保存',
+            filters: [
+              { name: 'Image Files', extensions: [payload.ext] },
+              { name: 'All Files', extensions: ['*'] }
+            ]
+          });
+
+          if (!savePath) return 'canceled';
+
+          const base64Url = `data:${payload.mime};base64,${uint8ArrayToBase64(payload.bytes)}`;
+          const writtenPath = window.services.writeImageFile(base64Url, savePath);
+          if (writtenPath) return 'success';
+        } catch (error) {
+          console.error('uTools saveImageFromUrl failed, falling back to browser download:', error);
+        }
+      }
+      break;
+    case 'electron': {
+      const result = await desktopBridge.saveBinaryFile({
+        data: payload.bytes,
+        filename,
+        filterName: 'Image Files',
+        extensions: [payload.ext]
       });
-
-      if (!savePath) return 'canceled';
-
-      const base64Url = `data:${payload.mime};base64,${uint8ArrayToBase64(payload.bytes)}`;
-      const writtenPath = window.services.writeImageFile(base64Url, savePath);
-      if (writtenPath) return 'success';
-    } catch (error) {
-      console.error('uTools saveImageFromUrl failed, falling back to browser download:', error);
+      if (result !== 'failed') return result;
+      break;
     }
-  }
-
-  if (desktopBridge.isAvailable()) {
-    const result = await desktopBridge.saveBinaryFile({
-      data: payload.bytes,
-      filename,
-      filterName: 'Image Files',
-      extensions: [payload.ext]
-    });
-    if (result !== 'failed') return result;
+    case 'browser':
+      break;
+    default:
+      assertUnreachablePlatform(platform);
   }
 
   if (

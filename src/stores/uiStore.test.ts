@@ -1,8 +1,6 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 import { useUiStore } from './uiStore';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 
 describe('uiStore 持久化与规范单测', () => {
   let storeMap: Map<string, string>;
@@ -20,16 +18,42 @@ describe('uiStore 持久化与规范单测', () => {
     } as any;
   });
 
-  it('initTheme 应该优先使用本地存储的主题设置', async () => {
-    const uiStorePath = path.resolve('src/stores/uiStore.ts');
-    const source = await readFile(uiStorePath, 'utf8');
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
 
-    const storedThemeIdx = source.indexOf("const storedTheme = storage.getItem('sticky_notes_theme');");
-    const utoolsEnvIdx = source.indexOf('else if (isUtoolsEnv)');
+  it('initTheme 应优先使用本地存储，否则按运行平台读取主题', () => {
+    const uiStore = useUiStore();
+    storeMap.set('sticky_notes_theme', 'dark');
+    const utoolsStorage = {
+      getItem: (key: string) => storeMap.get(key) ?? null
+    };
+    vi.stubGlobal('window', {
+      utools: { isDarkColors: () => false, dbStorage: utoolsStorage },
+      matchMedia: () => ({ matches: false })
+    });
+    uiStore.initTheme('utools');
+    expect(uiStore.isDark).toBe(true);
 
-    expect(storedThemeIdx).not.toBe(-1);
-    expect(utoolsEnvIdx).not.toBe(-1);
-    expect(storedThemeIdx).toBeLessThan(utoolsEnvIdx);
+    storeMap.delete('sticky_notes_theme');
+    vi.stubGlobal('window', {
+      utools: { isDarkColors: () => true, dbStorage: utoolsStorage },
+      matchMedia: () => ({ matches: false })
+    });
+    uiStore.initTheme('utools');
+    expect(uiStore.isDark).toBe(true);
+
+    vi.stubGlobal('window', {
+      matchMedia: () => ({ matches: false })
+    });
+    uiStore.initTheme('electron');
+    expect(uiStore.isDark).toBe(false);
+
+    vi.stubGlobal('window', {
+      matchMedia: () => ({ matches: true })
+    });
+    uiStore.initTheme('browser');
+    expect(uiStore.isDark).toBe(true);
   });
 
   it('doubleClickNoteAction 默认应为 copyAndPaste 并支持变更', () => {

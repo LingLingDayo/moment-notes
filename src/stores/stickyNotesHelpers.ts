@@ -1,5 +1,11 @@
 import { Category, Note, AppSettings, BackupData, ExportOptions, ImportOptions } from '@type';
-import { storage, downloadOrWriteFile, isUTools } from '@utils/storage';
+import {
+  storage,
+  downloadOrWriteFile,
+  getPlatformCapabilities,
+  getRuntimePlatform,
+  type RuntimePlatform
+} from '@utils/storage';
 import { extractAssetIdsFromMarkdown } from '@utils/imageProcessing';
 import { imageAssetService } from '../domain/assets/ImageAssetService';
 import { getDefaultNotes } from './defaultData';
@@ -29,9 +35,10 @@ export const createBackupData = (
 export const checkAndAutoBackupPreUpdate = (
   categories: Category[],
   notes: Note[],
-  settings?: AppSettings
+  settings?: AppSettings,
+  platform: RuntimePlatform = getRuntimePlatform()
 ) => {
-  if (!isUTools()) return;
+  if (!getPlatformCapabilities(platform).preUpdateAutoBackup) return;
 
   const currentVersion = __APP_VERSION__;
   const storedVersion = storage.getItem('sticky_notes_app_version');

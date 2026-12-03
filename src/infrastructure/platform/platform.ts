@@ -101,7 +101,3 @@ export const getOsRelease = (): string => {
 
 export const getCurrentPlatformCapabilities = (): PlatformCapabilities =>
   getPlatformCapabilities(getRuntimePlatform());
-
-export const isUTools = (): boolean => getRuntimePlatform() === 'utools';
-export const isElectron = (): boolean => getRuntimePlatform() === 'electron';
-export const isBrowser = (): boolean => getRuntimePlatform() === 'browser';

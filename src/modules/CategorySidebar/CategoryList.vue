@@ -2,12 +2,13 @@
 import { ref, provide, computed, watch, onUnmounted } from 'vue';
 import { useStickyNotesStore } from '@stores/stickyNotes';
 import { Trash2, History } from '@lucide/vue';
-import { isUTools } from '@/utils/storage';
+import { getCurrentPlatformCapabilities } from '@/utils/storage';
 import CategoryItem from './CategoryItem.vue';
 import CategoryMenuItem from './CategoryMenuItem.vue';
 import { useDragAutoScroll } from '@utils/useDragAutoScroll';
 
 const store = useStickyNotesStore();
+const hasSidebarHeader = getCurrentPlatformCapabilities().sidebarBrandHeader;
 
 // 处于编辑重命名状态的分类ID
 const editingId = ref<string | null>(null);
@@ -409,7 +410,7 @@ provide('categoryContext', {
 <template>
   <div
     ref="sidebarMenuRef"
-    :class="{ uTools: isUTools(), 'is-dragging': draggedCatId !== null }"
+    :class="{ 'no-header': !hasSidebarHeader, 'is-dragging': draggedCatId !== null }"
     class="sidebar-menu"
     @dragover="onSidebarDragOver"
     @drop="onContainerDrop"

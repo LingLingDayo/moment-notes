@@ -1,5 +1,9 @@
-import { describe, it, expect, vi } from 'vitest';
-import { exportSelectedBackup, importSelectedBackup } from './stickyNotesHelpers';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import {
+  checkAndAutoBackupPreUpdate,
+  exportSelectedBackup,
+  importSelectedBackup
+} from './stickyNotesHelpers';
 import { Category, Note, AppSettings, BackupData } from '@type';
 
 describe('stickyNotesHelpers Data Export & Import', () => {
@@ -162,5 +166,42 @@ describe('stickyNotesHelpers Data Export & Import', () => {
     ]);
     expect(notesRef.value.length).toBe(1);
     expect(notesRef.value[0].id).toBe('note-new');
+  });
+
+  describe('checkAndAutoBackupPreUpdate', () => {
+    const originalLocalStorage = (globalThis as { localStorage?: unknown }).localStorage;
+
+    afterEach(() => {
+      if (originalLocalStorage === undefined) {
+        delete (globalThis as { localStorage?: unknown }).localStorage;
+      } else {
+        (globalThis as { localStorage?: unknown }).localStorage = originalLocalStorage;
+      }
+      vi.unstubAllGlobals();
+    });
+
+    it('uTools 与 Electron 版本变更时均应写入更新前备份，browser 不写入', () => {
+      const storeMap = new Map<string, string>();
+      (globalThis as { localStorage?: unknown }).localStorage = {
+        getItem: (key: string) => storeMap.get(key) ?? null,
+        setItem: (key: string, value: string) => storeMap.set(key, value),
+        removeItem: (key: string) => storeMap.delete(key)
+      };
+
+      storeMap.set('sticky_notes_app_version', '0.9.0');
+      checkAndAutoBackupPreUpdate(mockCategories, mockNotes, mockSettings, 'browser');
+      expect(storeMap.has('sticky_notes_pre_update_backup')).toBe(false);
+
+      checkAndAutoBackupPreUpdate(mockCategories, mockNotes, mockSettings, 'electron');
+      expect(storeMap.has('sticky_notes_pre_update_backup')).toBe(true);
+      const electronBackup = JSON.parse(storeMap.get('sticky_notes_pre_update_backup')!);
+      expect(electronBackup.version).toBe('0.9.0');
+      expect(storeMap.get('sticky_notes_app_version')).toBe(__APP_VERSION__);
+
+      storeMap.clear();
+      storeMap.set('sticky_notes_app_version', '0.8.0');
+      checkAndAutoBackupPreUpdate(mockCategories, mockNotes, mockSettings, 'utools');
+      expect(storeMap.has('sticky_notes_pre_update_backup')).toBe(true);
+    });
   });
 });

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import { storage } from '@utils/storage';
+import { storage, getRuntimePlatform, type RuntimePlatform } from '@utils/storage';
+import { assertUnreachablePlatform } from '../infrastructure/platform/platform';
 import { NoteType, CategoryViewSetting, BackupData, DoubleClickNoteAction } from '@type';
 import { eventBus, DomainEvent, ToastPayload } from '../domain/events/DomainEventBus';
 import { settingRepository } from '../infrastructure/storage/SettingRepository';
@@ -144,19 +145,27 @@ export const useUiStore = defineStore('uiStore', () => {
     }
   };
 
-  const initTheme = (isUtoolsEnv: boolean) => {
+  const initTheme = (platform: RuntimePlatform = getRuntimePlatform()) => {
     const storedTheme = storage.getItem('sticky_notes_theme');
     if (storedTheme) {
       isDark.value = storedTheme === 'dark';
-    } else if (isUtoolsEnv) {
-      try {
-        isDark.value = window.utools?.isDarkColors?.() ?? false;
-      } catch (e) {
-        console.error('Failed to get theme from uTools:', e);
-        isDark.value = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
-      }
     } else {
-      isDark.value = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+      switch (platform) {
+        case 'utools':
+          try {
+            isDark.value = window.utools?.isDarkColors?.() ?? false;
+          } catch (e) {
+            console.error('Failed to get theme from uTools:', e);
+            isDark.value = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+          }
+          break;
+        case 'electron':
+        case 'browser':
+          isDark.value = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+          break;
+        default:
+          assertUnreachablePlatform(platform);
+      }
     }
     applyTheme(isDark.value);
   };

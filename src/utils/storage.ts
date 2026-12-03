@@ -1,14 +1,26 @@
 import { desktopBridge } from '../infrastructure/desktop/desktopBridge';
-import { isUTools } from '../infrastructure/platform/platform';
+import {
+  assertUnreachablePlatform,
+  getCurrentPlatformCapabilities,
+  getOsPlatform,
+  getOsRelease,
+  getPlatformCapabilities,
+  getRuntimePlatform,
+  isMacOS,
+  type PlatformCapabilities,
+  type RuntimePlatform
+} from '../infrastructure/platform/platform';
 
 export {
-  isUTools,
-  getRuntimePlatform,
-  isElectron,
-  isBrowser,
+  getCurrentPlatformCapabilities,
   getOsPlatform,
-  isMacOS
-} from '../infrastructure/platform/platform';
+  getOsRelease,
+  getPlatformCapabilities,
+  getRuntimePlatform,
+  isMacOS,
+  type PlatformCapabilities,
+  type RuntimePlatform
+};
 export { copyTextToClipboard, openExternalUrl, saveImageFromUrl, type SaveImageResult } from '../infrastructure/platform/hostBridge';
 
 const memoryFallback = new Map<string, string>();
@@ -18,18 +30,27 @@ const memoryFallback = new Map<string, string>();
  */
 export const storage = {
   getItem(key: string): string | null {
-    if (isUTools()) {
-      try {
-        const val = window.utools.dbStorage.getItem(key);
-        if (val === null || val === undefined) return null;
-        if (typeof val === 'object') {
-          return JSON.stringify(val);
+    const platform = getRuntimePlatform();
+    switch (platform) {
+      case 'utools':
+        try {
+          const val = window.utools.dbStorage.getItem(key);
+          if (val === null || val === undefined) return null;
+          if (typeof val === 'object') {
+            return JSON.stringify(val);
+          }
+          return val;
+        } catch (e) {
+          console.error('uTools dbStorage.getItem error, falling back to localStorage:', e);
         }
-        return val;
-      } catch (e) {
-        console.error('uTools dbStorage.getItem error, falling back to localStorage:', e);
-      }
+        break;
+      case 'electron':
+      case 'browser':
+        break;
+      default:
+        assertUnreachablePlatform(platform);
     }
+
     if (typeof localStorage !== 'undefined') {
       return localStorage.getItem(key);
     }
@@ -37,14 +58,23 @@ export const storage = {
   },
 
   setItem(key: string, value: string): void {
-    if (isUTools()) {
-      try {
-        window.utools.dbStorage.setItem(key, value);
-        return;
-      } catch (e) {
-        console.error('uTools dbStorage.setItem error, falling back to localStorage:', e);
-      }
+    const platform = getRuntimePlatform();
+    switch (platform) {
+      case 'utools':
+        try {
+          window.utools.dbStorage.setItem(key, value);
+          return;
+        } catch (e) {
+          console.error('uTools dbStorage.setItem error, falling back to localStorage:', e);
+        }
+        break;
+      case 'electron':
+      case 'browser':
+        break;
+      default:
+        assertUnreachablePlatform(platform);
     }
+
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(key, value);
       return;
@@ -53,14 +83,23 @@ export const storage = {
   },
 
   removeItem(key: string): void {
-    if (isUTools()) {
-      try {
-        window.utools.dbStorage.removeItem(key);
-        return;
-      } catch (e) {
-        console.error('uTools dbStorage.removeItem error, falling back to localStorage:', e);
-      }
+    const platform = getRuntimePlatform();
+    switch (platform) {
+      case 'utools':
+        try {
+          window.utools.dbStorage.removeItem(key);
+          return;
+        } catch (e) {
+          console.error('uTools dbStorage.removeItem error, falling back to localStorage:', e);
+        }
+        break;
+      case 'electron':
+      case 'browser':
+        break;
+      default:
+        assertUnreachablePlatform(platform);
     }
+
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(key);
       return;
@@ -75,25 +114,34 @@ export const storage = {
  * 如果在浏览器环境，写入剪切板并提示
  */
 export const pasteTextToCursor = async (text: string): Promise<boolean> => {
-  if (isUTools()) {
-    try {
-      if (window.utools.getWindowType() === 'detach') {
-        window.utools.copyText(text);
-        window.utools.outPlugin();
-        setTimeout(() => {
-          if (window.utools.isMacOS()) {
-            window.utools.simulateKeyboardTap('v', 'command');
-          } else {
-            window.utools.simulateKeyboardTap('v', 'control');
-          }
-        }, 60);
-      } else {
-        window.utools.hideMainWindowPasteText(text);
+  const platform = getRuntimePlatform();
+  switch (platform) {
+    case 'utools':
+      try {
+        if (window.utools.getWindowType() === 'detach') {
+          window.utools.copyText(text);
+          window.utools.outPlugin();
+          setTimeout(() => {
+            if (window.utools.isMacOS()) {
+              window.utools.simulateKeyboardTap('v', 'command');
+            } else {
+              window.utools.simulateKeyboardTap('v', 'control');
+            }
+          }, 60);
+        } else {
+          window.utools.hideMainWindowPasteText(text);
+        }
+        return true;
+      } catch (e) {
+        console.error('uTools paste text failed:', e);
       }
-      return true;
-    } catch (e) {
-      console.error('uTools paste text failed:', e);
-    }
+      break;
+    case 'electron':
+    case 'browser':
+      // 桌面端与浏览器端统一降级为仅写入剪贴板
+      break;
+    default:
+      assertUnreachablePlatform(platform);
   }
 
   // 浏览器降级处理：复制到剪贴板
@@ -130,53 +178,59 @@ export const downloadOrWriteFile = (
   filename: string,
   mimeType: string = 'text/plain'
 ): 'success' | 'canceled' | 'fallback' => {
-  if (isUTools()) {
-    if (typeof window !== 'undefined' && window.services?.writeTextFile) {
-      try {
-        const downloadsPath = window.utools.getPath('downloads');
-        const separator = downloadsPath.endsWith('/') || downloadsPath.endsWith('\\') ? '' : '/';
-        const defaultPath = `${downloadsPath}${separator}${filename}`;
+  const platform = getRuntimePlatform();
+  switch (platform) {
+    case 'utools':
+      if (typeof window !== 'undefined' && window.services?.writeTextFile) {
+        try {
+          const downloadsPath = window.utools.getPath('downloads');
+          const separator = downloadsPath.endsWith('/') || downloadsPath.endsWith('\\') ? '' : '/';
+          const defaultPath = `${downloadsPath}${separator}${filename}`;
 
-        const extension = filename.split('.').pop() || 'txt';
-        const savePath = window.utools.showSaveDialog({
-          title: '选择保存路径',
-          defaultPath: defaultPath,
-          buttonLabel: '保存',
-          filters: mimeType.includes('json')
-            ? [
-                { name: 'JSON Backup Files', extensions: [extension] },
-                { name: 'All Files', extensions: ['*'] }
-              ]
-            : [
-                { name: 'Text Files', extensions: [extension] },
-                { name: 'All Files', extensions: ['*'] }
-              ]
-        });
+          const extension = filename.split('.').pop() || 'txt';
+          const savePath = window.utools.showSaveDialog({
+            title: '选择保存路径',
+            defaultPath: defaultPath,
+            buttonLabel: '保存',
+            filters: mimeType.includes('json')
+              ? [
+                  { name: 'JSON Backup Files', extensions: [extension] },
+                  { name: 'All Files', extensions: ['*'] }
+                ]
+              : [
+                  { name: 'Text Files', extensions: [extension] },
+                  { name: 'All Files', extensions: ['*'] }
+                ]
+          });
 
-        if (savePath) {
-          window.services.writeTextFile(content, savePath);
-          return 'success';
-        } else {
+          if (savePath) {
+            window.services.writeTextFile(content, savePath);
+            return 'success';
+          }
           return 'canceled';
+        } catch (e) {
+          console.error(
+            'uTools showSaveDialog or writeTextFile failed, falling back to download:',
+            e
+          );
         }
-      } catch (e) {
-        console.error(
-          'uTools showSaveDialog or writeTextFile failed, falling back to download:',
-          e
-        );
       }
+      break;
+    case 'electron': {
+      // 桌面应用形态：由主进程弹出保存对话框并写盘；失败时继续走下面的降级下载
+      const result = desktopBridge.saveTextFile({
+        content,
+        filename,
+        filterName: mimeType.includes('json') ? 'JSON Backup Files' : 'Text Files',
+        extensions: [filename.split('.').pop() || 'txt']
+      });
+      if (result !== 'failed') return result;
+      break;
     }
-  }
-
-  // 桌面应用形态：由主进程弹出保存对话框并写盘；失败时继续走下面的降级下载
-  if (desktopBridge.isAvailable()) {
-    const result = desktopBridge.saveTextFile({
-      content,
-      filename,
-      filterName: mimeType.includes('json') ? 'JSON Backup Files' : 'Text Files',
-      extensions: [filename.split('.').pop() || 'txt']
-    });
-    if (result !== 'failed') return result;
+    case 'browser':
+      break;
+    default:
+      assertUnreachablePlatform(platform);
   }
 
   // 浏览器环境降级下载

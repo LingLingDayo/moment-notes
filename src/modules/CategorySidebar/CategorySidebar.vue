@@ -2,11 +2,12 @@
 import { ref, onUnmounted } from 'vue';
 import { useStickyNotesStore } from '@stores/stickyNotes';
 import { Settings } from '@lucide/vue';
-import { storage, isUTools } from '@utils/storage';
+import { storage, getCurrentPlatformCapabilities } from '@utils/storage';
 import CategoryList from './CategoryList.vue';
 import CategoryAdd from './CategoryAdd.vue';
 
 const store = useStickyNotesStore();
+const showSidebarHeader = getCurrentPlatformCapabilities().sidebarBrandHeader;
 const isAddingCategory = ref(false);
 
 // 侧边栏宽度常量
@@ -70,7 +71,7 @@ onUnmounted(() => {
 
 <template>
   <aside class="sidebar-container" :style="{ width: sidebarWidth + 'px' }">
-    <div v-if="!isUTools()" class="sidebar-header">
+    <div v-if="showSidebarHeader" class="sidebar-header">
       <img src="/logo.png" class="logo" alt="logo" />
       <h2 class="header-title">
         拾光便签
