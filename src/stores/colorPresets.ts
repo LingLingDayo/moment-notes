@@ -88,8 +88,8 @@ export const COLOR_PRESETS: Record<string, NoteColorPreset> = {
     darkBorder: 'hsl(0, 0%, 38%)',
     lightText: 'hsl(0, 0%, 18%)',
     darkText: 'hsl(0, 0%, 94%)',
-    lightBtnHoverBg: 'hsl(215, 25%, 95%)',
-    lightBtnHoverColor: 'hsl(0, 0%, 8%)',
+    lightBtnHoverBg: 'hsl(215, 20%, 89%)',
+    lightBtnHoverColor: 'hsl(215, 25%, 12%)',
     darkBtnHoverBg: 'hsla(0, 0%, 90%, 0.12)',
     darkBtnHoverColor: 'hsl(0, 0%, 98%)'
   }
