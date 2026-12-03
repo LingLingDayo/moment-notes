@@ -18,7 +18,10 @@ const api: DesktopApi = {
   pickAppFiles: () => ipcRenderer.invoke(DESKTOP_CHANNELS.pickAppFiles),
   captureNextForegroundApp: () => ipcRenderer.invoke(DESKTOP_CHANNELS.captureNextForegroundApp),
   cancelCaptureForegroundApp: () => ipcRenderer.send(DESKTOP_CHANNELS.cancelCaptureForegroundApp),
-  getAppIcons: executablePaths => ipcRenderer.invoke(DESKTOP_CHANNELS.getAppIcons, executablePaths)
+  getAppIcons: executablePaths => ipcRenderer.invoke(DESKTOP_CHANNELS.getAppIcons, executablePaths),
+  minimizeDetachedWindow: () => ipcRenderer.send(DESKTOP_CHANNELS.minimizeDetachedWindow),
+  setDetachedWindowAlwaysOnTop: alwaysOnTop =>
+    ipcRenderer.send(DESKTOP_CHANNELS.setDetachedWindowAlwaysOnTop, alwaysOnTop)
 };
 
 contextBridge.exposeInMainWorld('desktop', api);

@@ -6,7 +6,8 @@ import Toast from '@components/Toast.vue';
 import ConfirmModal from '@components/ConfirmModal.vue';
 import ImagePreviewModal from '@components/ImagePreviewModal.vue';
 import { COLOR_PRESETS, useStickyNotesStore } from '@stores/stickyNotes';
-import { isUTools } from '@utils/storage';
+import { isElectron, isUTools } from '@utils/storage';
+import { desktopBridge } from '../infrastructure/desktop/desktopBridge';
 import { eventBus } from '../domain/events/DomainEventBus';
 import {
   applyRendererWindowBounds,
@@ -21,6 +22,7 @@ import type { Note } from '@type';
 
 const store = useStickyNotesStore();
 const noteId = getDetachedNoteId();
+const supportsNativeWindowControls = isUTools() || isElectron();
 const isReady = ref(false);
 const isAlwaysOnTop = ref(false);
 const isMaximized = ref(false);
@@ -68,17 +70,30 @@ const closeWindow = () => {
 };
 
 const toggleAlwaysOnTop = () => {
-  if (!noteId || !isUTools() || !window.services?.detachedNote) return;
-  isAlwaysOnTop.value = !isAlwaysOnTop.value;
-  window.services.detachedNote.requestAlwaysOnTop(noteId, isAlwaysOnTop.value);
+  if (!noteId) return;
+  if (isUTools() && window.services?.detachedNote) {
+    isAlwaysOnTop.value = !isAlwaysOnTop.value;
+    window.services.detachedNote.requestAlwaysOnTop(noteId, isAlwaysOnTop.value);
+    return;
+  }
+  if (isElectron()) {
+    isAlwaysOnTop.value = !isAlwaysOnTop.value;
+    desktopBridge.setDetachedWindowAlwaysOnTop(isAlwaysOnTop.value);
+  }
 };
 
 const minimizeWindow = () => {
-  if (!noteId || !isUTools()) return;
-  if (window.services?.detachedNote?.requestMinimize) {
-    window.services.detachedNote.requestMinimize(noteId);
-  } else if (window.utools?.sendToParent) {
-    window.utools.sendToParent('moment-notes:detached-note-minimize', noteId);
+  if (!noteId) return;
+  if (isUTools()) {
+    if (window.services?.detachedNote?.requestMinimize) {
+      window.services.detachedNote.requestMinimize(noteId);
+    } else if (window.utools?.sendToParent) {
+      window.utools.sendToParent('moment-notes:detached-note-minimize', noteId);
+    }
+    return;
+  }
+  if (isElectron()) {
+    desktopBridge.minimizeDetachedWindow();
   }
 };
 
@@ -183,7 +198,7 @@ onUnmounted(() => {
 
     <div class="window-controls">
       <button
-        v-if="isUTools()"
+        v-if="supportsNativeWindowControls"
         class="window-control pin-btn"
         :class="{ active: isAlwaysOnTop }"
         :aria-label="isAlwaysOnTop ? '取消窗口置顶' : '窗口置顶'"
@@ -193,7 +208,7 @@ onUnmounted(() => {
         <Pin class="window-control-icon pin-icon" />
       </button>
       <button
-        v-if="isUTools()"
+        v-if="supportsNativeWindowControls"
         class="window-control minimize-btn"
         aria-label="最小化到任务栏"
         data-tooltip="最小化到任务栏"

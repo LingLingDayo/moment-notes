@@ -69,6 +69,14 @@ export const registerIpc = ({
   const isFromMainWindow = (sender: WebContents): boolean =>
     mainWindow.getWindow()?.webContents === sender;
 
+  /** 获取发送方所属的独立便签窗口，主窗口与已销毁窗口一律忽略 */
+  const getDetachedWindow = (sender: WebContents): BrowserWindow | null => {
+    if (isFromMainWindow(sender)) return null;
+    const win = BrowserWindow.fromWebContents(sender);
+    if (!win || win.isDestroyed()) return null;
+    return win;
+  };
+
   ipcMain.handle(DESKTOP_CHANNELS.applySettings, async (event, raw: unknown): Promise<TriggerRegistrationResult> => {
     if (!isFromMainWindow(event.sender)) {
       return { ok: false, backend: 'none', message: '只有主窗口可以修改窗口设置' };
@@ -125,6 +133,21 @@ export const registerIpc = ({
 
   ipcMain.on(DESKTOP_CHANNELS.suspendAutoHide, event => {
     if (isFromMainWindow(event.sender)) mainWindow.suspendAutoHideUntilFocus();
+  });
+
+  ipcMain.on(DESKTOP_CHANNELS.minimizeDetachedWindow, event => {
+    const win = getDetachedWindow(event.sender);
+    if (!win) return;
+    if (typeof win.setMinimizable === 'function') {
+      win.setMinimizable(true);
+    }
+    win.minimize();
+  });
+
+  ipcMain.on(DESKTOP_CHANNELS.setDetachedWindowAlwaysOnTop, (event, alwaysOnTop: unknown) => {
+    const win = getDetachedWindow(event.sender);
+    if (!win) return;
+    win.setAlwaysOnTop(alwaysOnTop === true);
   });
 
   const saveTextFile = (event: IpcMainEvent, raw: unknown): SaveTextFileResult => {

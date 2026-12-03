@@ -55,6 +55,7 @@ export const installWindowOpenPolicy = (options: WindowOpenPolicyOptions): void 
     hasShadow: isMac,
     roundedCorners: isMac,
     resizable: true,
+    minimizable: true,
     maximizable: false,
     fullscreenable: false,
     autoHideMenuBar: true,

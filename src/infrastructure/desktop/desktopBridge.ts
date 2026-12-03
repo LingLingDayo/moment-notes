@@ -110,5 +110,13 @@ export const desktopBridge = {
     } catch {
       return {};
     }
+  },
+
+  minimizeDetachedWindow(): void {
+    getApi()?.minimizeDetachedWindow();
+  },
+
+  setDetachedWindowAlwaysOnTop(alwaysOnTop: boolean): void {
+    getApi()?.setDetachedWindowAlwaysOnTop(alwaysOnTop);
   }
 };

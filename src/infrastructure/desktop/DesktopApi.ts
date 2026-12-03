@@ -55,4 +55,8 @@ export interface DesktopApi {
   cancelCaptureForegroundApp(): void;
   /** 按可执行文件路径批量读取应用图标（Data URL） */
   getAppIcons(executablePaths: string[]): Promise<Record<string, string>>;
+  /** 将当前独立便签窗口最小化到任务栏/程序坞 */
+  minimizeDetachedWindow(): void;
+  /** 设置当前独立便签窗口是否始终置顶 */
+  setDetachedWindowAlwaysOnTop(alwaysOnTop: boolean): void;
 }

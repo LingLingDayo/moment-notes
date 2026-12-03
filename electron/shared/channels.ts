@@ -19,5 +19,9 @@ export const DESKTOP_CHANNELS = {
   /** send：取消正在进行的切窗口捕获 */
   cancelCaptureForegroundApp: 'desktop:cancel-capture-foreground-app',
   /** invoke：批量读取可执行文件图标 */
-  getAppIcons: 'desktop:get-app-icons'
+  getAppIcons: 'desktop:get-app-icons',
+  /** send：将当前独立便签窗口最小化到任务栏/程序坞 */
+  minimizeDetachedWindow: 'desktop:detached-window-minimize',
+  /** send：设置当前独立便签窗口是否始终置顶 */
+  setDetachedWindowAlwaysOnTop: 'desktop:detached-window-always-on-top'
 } as const;
