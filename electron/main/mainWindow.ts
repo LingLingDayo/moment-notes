@@ -9,6 +9,7 @@ export interface MainWindowOptions {
   devUrl?: string;
   indexHtmlPath: string;
   windowActivator?: WindowActivatorPort;
+  platform?: typeof process.platform;
 }
 
 /** 失焦后等这么久再决定是否隐藏，给焦点在本应用内部切换留出时间 */
@@ -33,8 +34,11 @@ export class MainWindowController {
   private blurTimer: ReturnType<typeof setTimeout> | null = null;
   private topmostRestoreTimer: ReturnType<typeof setTimeout> | null = null;
   private showSequence = 0;
+  private readonly isMac: boolean;
 
-  constructor(private readonly options: MainWindowOptions) {}
+  constructor(private readonly options: MainWindowOptions) {
+    this.isMac = (options.platform ?? process.platform) === 'darwin';
+  }
 
   create(): BrowserWindow {
     const win = new BrowserWindow({
@@ -99,7 +103,8 @@ export class MainWindowController {
 
     if (win.isMinimized()) win.restore();
     this.moveToCursorDisplay(win);
-    if (process.platform === 'darwin') {
+    if (this.isMac) {
+      win.setVisibleOnAllWorkspaces?.(true, { visibleOnFullScreen: true });
       app.focus({ steal: true });
     }
 
@@ -129,7 +134,20 @@ export class MainWindowController {
     const win = this.getWindow();
     if (!win) return;
     win.setAlwaysOnTop(false);
+    if (this.isMac) {
+      win.setVisibleOnAllWorkspaces?.(false);
+    }
     win.hide();
+    this.releaseMacFocusIfNoVisibleWindows();
+  }
+
+  private releaseMacFocusIfNoVisibleWindows(): void {
+    if (!this.isMac) return;
+    const allWindows = BrowserWindow.getAllWindows?.() ?? [];
+    const hasVisible = allWindows.some(w => !w.isDestroyed() && w.isVisible());
+    if (!hasVisible) {
+      app.hide?.();
+    }
   }
 
   /**

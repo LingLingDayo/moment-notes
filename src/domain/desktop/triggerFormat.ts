@@ -8,20 +8,47 @@ import {
 } from './GlobalTrigger';
 import { getTriggerKeyInfo } from './triggerKeys';
 
-export const getTriggerModifierLabel = (modifier: TriggerModifier): string =>
-  TRIGGER_MODIFIERS.find(item => item.id === modifier)?.label ?? modifier;
+export interface TriggerFormatOptions {
+  isMac?: boolean;
+}
 
-export const getTriggerInputLabel = (input: TriggerInput): string => {
+const MAC_MODIFIER_LABELS: Partial<Record<TriggerModifier, string>> = {
+  alt: 'Option',
+  meta: 'Cmd'
+};
+
+export const getTriggerModifierLabel = (
+  modifier: TriggerModifier,
+  options?: TriggerFormatOptions
+): string => {
+  if (options?.isMac) {
+    const macLabel = MAC_MODIFIER_LABELS[modifier];
+    if (macLabel) return macLabel;
+  }
+  return TRIGGER_MODIFIERS.find(item => item.id === modifier)?.label ?? modifier;
+};
+
+export const getTriggerInputLabel = (
+  input: TriggerInput,
+  options?: TriggerFormatOptions
+): string => {
   if (input.device === 'mouse') {
     return TRIGGER_MOUSE_BUTTONS.find(item => item.id === input.button)?.label ?? input.button;
   }
-  return getTriggerKeyInfo(input.code)?.label ?? input.code;
+  const info = getTriggerKeyInfo(input.code);
+  if (options?.isMac && info?.modifier) {
+    return MAC_MODIFIER_LABELS[info.modifier] ?? info.label;
+  }
+  return info?.label ?? input.code;
 };
 
 /** 组合里每个按键的名称，修饰键在前、主键在后，例如 `['Ctrl', '鼠标中键']` */
-export const getTriggerComboParts = (trigger: GlobalTrigger): string[] => [
-  ...sortTriggerModifiers(trigger.modifiers).map(getTriggerModifierLabel),
-  getTriggerInputLabel(trigger.input)
+export const getTriggerComboParts = (
+  trigger: GlobalTrigger,
+  options?: TriggerFormatOptions
+): string[] => [
+  ...sortTriggerModifiers(trigger.modifiers).map(modifier => getTriggerModifierLabel(modifier, options)),
+  getTriggerInputLabel(trigger.input, options)
 ];
 
 /**
@@ -41,8 +68,11 @@ export const getTriggerGestureNote = (trigger: GlobalTrigger): string => {
 };
 
 /** 生成可读文案，例如 `Ctrl + 鼠标中键（长按 0.5s）` */
-export const formatGlobalTrigger = (trigger: GlobalTrigger): string => {
-  const combo = getTriggerComboParts(trigger).join(' + ');
+export const formatGlobalTrigger = (
+  trigger: GlobalTrigger,
+  options?: TriggerFormatOptions
+): string => {
+  const combo = getTriggerComboParts(trigger, options).join(' + ');
   const note = getTriggerGestureNote(trigger);
   return note ? `${combo}（${note}）` : combo;
 };

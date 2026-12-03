@@ -12,10 +12,12 @@ import {
   removeExcludedApp as removeExcludedAppFromList,
   type ExcludedAppRule
 } from '../domain/desktop/ExcludedApp';
-import { cloneGlobalTrigger, type GlobalTrigger } from '../domain/desktop/GlobalTrigger';
+import { cloneGlobalTrigger, getDefaultGlobalTrigger, type GlobalTrigger } from '../domain/desktop/GlobalTrigger';
 import { decodeSettingValue } from '../domain/settings/SettingDefinition';
 import { desktopBridge } from '../infrastructure/desktop/desktopBridge';
+import { isMacOS } from '../infrastructure/platform/platform';
 import { settingRepository } from '../infrastructure/storage/SettingRepository';
+import { storage } from '../utils/storage';
 
 /**
  * 桌面应用（Electron）形态专属的窗口行为设置：全局唤起快捷键、失焦自动隐藏。
@@ -51,11 +53,18 @@ export const useDesktopStore = defineStore('desktopStore', () => {
     return result;
   };
 
+  const resolveDefaultTrigger = (): GlobalTrigger => getDefaultGlobalTrigger(isMacOS());
+
   /** 只应在主窗口调用：主进程不接受独立便签窗口推送的窗口设置 */
   const init = async (): Promise<void> => {
     if (initialized || !desktopBridge.isAvailable()) return;
     initialized = true;
-    globalTrigger.value = cloneGlobalTrigger(settingRepository.get(GLOBAL_TRIGGER_SETTING));
+    const hasStoredTrigger = storage.getItem(GLOBAL_TRIGGER_SETTING.storageKey) !== null;
+    globalTrigger.value = cloneGlobalTrigger(
+      hasStoredTrigger
+        ? settingRepository.get(GLOBAL_TRIGGER_SETTING)
+        : resolveDefaultTrigger()
+    );
     hideOnBlur.value = settingRepository.get(HIDE_ON_BLUR_SETTING);
     excludedApps.value = cloneExcludedApps(settingRepository.get(EXCLUDED_APPS_SETTING));
     await syncToMainProcess();
@@ -75,7 +84,7 @@ export const useDesktopStore = defineStore('desktopStore', () => {
   };
 
   const resetGlobalTrigger = (): Promise<TriggerRegistrationResult | null> =>
-    setGlobalTrigger(GLOBAL_TRIGGER_SETTING.defaultValue);
+    setGlobalTrigger(resolveDefaultTrigger());
 
   const setHideOnBlur = async (value: unknown): Promise<void> => {
     if (!isActive()) return;

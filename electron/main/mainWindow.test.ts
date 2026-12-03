@@ -69,6 +69,7 @@ const { MockBrowserWindow } = vi.hoisted(() => {
     });
     focus = vi.fn();
     moveTop = vi.fn();
+    setVisibleOnAllWorkspaces = vi.fn();
     setAlwaysOnTop = vi.fn((flag: boolean, level?: string) => {
       this.alwaysOnTopCalls.push({ flag, level });
     });
@@ -81,11 +82,19 @@ const { MockBrowserWindow } = vi.hoisted(() => {
 
 type MockBrowserWindowInstance = InstanceType<typeof MockBrowserWindow>;
 
+const { appHideMock, appFocusMock } = vi.hoisted(() => ({
+  appHideMock: vi.fn(),
+  appFocusMock: vi.fn()
+}));
+
 vi.mock('electron', () => ({
   app: {
-    focus: vi.fn()
+    focus: appFocusMock,
+    hide: appHideMock
   },
-  BrowserWindow: MockBrowserWindow,
+  BrowserWindow: Object.assign(MockBrowserWindow, {
+    getAllWindows: () => MockBrowserWindow.instances
+  }),
   screen: {
     getCursorScreenPoint: () => ({ x: 100, y: 100 }),
     getDisplayNearestPoint: () => ({ id: 1, workArea: { x: 0, y: 0, width: 1920, height: 1080 } }),
@@ -96,13 +105,17 @@ vi.mock('electron', () => ({
 import { MainWindowController } from './mainWindow';
 import type { WindowActivatorPort } from './winWindowActivator';
 
-const createController = (windowActivator?: WindowActivatorPort) => {
+const createController = (
+  windowActivator?: WindowActivatorPort,
+  platform?: typeof process.platform
+) => {
   const controller = new MainWindowController({
     title: '拾光便签',
     iconPath: 'logo.png',
     preloadPath: 'preload.cjs',
     indexHtmlPath: 'index.html',
-    windowActivator
+    windowActivator,
+    platform
   });
   const win = controller.create() as unknown as MockBrowserWindowInstance;
   return { controller, win };
@@ -227,5 +240,20 @@ describe('MainWindowController 唤起聚焦行为', () => {
 
     expect(win.focus).toHaveBeenCalledTimes(1);
     expect(win.webContents.focus).not.toHaveBeenCalled();
+  });
+
+  it('macOS 唤起时应开启全工作区可见并激活应用，隐藏且无可见窗时调用 app.hide 交还焦点', () => {
+    const { controller, win } = createController(undefined, 'darwin');
+    win.focus.mockImplementation(() => {
+      win.focused = true;
+    });
+
+    controller.show();
+    expect(win.setVisibleOnAllWorkspaces).toHaveBeenCalledWith(true, { visibleOnFullScreen: true });
+    expect(appFocusMock).toHaveBeenCalledWith({ steal: true });
+
+    controller.hide();
+    expect(win.setVisibleOnAllWorkspaces).toHaveBeenCalledWith(false);
+    expect(appHideMock).toHaveBeenCalledTimes(1);
   });
 });

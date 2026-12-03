@@ -214,5 +214,14 @@ describe('devInspect 开发调试能力', () => {
     expect(preventDefaultMod).not.toHaveBeenCalled();
     expect(preventDefaultOther).not.toHaveBeenCalled();
     expect(contents.toggleDevTools).toHaveBeenCalledTimes(1);
+
+    const preventDefaultMac = vi.fn();
+    contents.emit(
+      'before-input-event',
+      { preventDefault: preventDefaultMac },
+      { type: 'keyDown', key: 'i', alt: true, control: false, meta: true, shift: false }
+    );
+    expect(preventDefaultMac).toHaveBeenCalledTimes(1);
+    expect(contents.toggleDevTools).toHaveBeenCalledTimes(2);
   });
 });

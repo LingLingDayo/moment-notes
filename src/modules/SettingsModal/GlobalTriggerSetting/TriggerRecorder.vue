@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { Keyboard, Mouse } from '@lucide/vue';
 import { useStickyNotesStore } from '@stores/stickyNotes';
+import { isMacOS } from '@utils/storage';
 import type { TriggerInput, TriggerModifier } from '../../../domain/desktop/GlobalTrigger';
 import { getTriggerInputLabel, getTriggerModifierLabel } from '../../../domain/desktop/triggerFormat';
 import { useTriggerRecorder } from './useTriggerRecorder';
@@ -23,13 +24,16 @@ const { isRecording, heldModifiers, start } = useTriggerRecorder({
   onUnsupported: () => store.showToast('不支持将该按键作为唤起键，请换一个', 'warning')
 });
 
-const inputLabel = computed(() => getTriggerInputLabel(props.input));
+const isMac = isMacOS();
+const formatOptions = { isMac };
+
+const inputLabel = computed(() => getTriggerInputLabel(props.input, formatOptions));
 const inputIcon = computed(() => (props.input.device === 'mouse' ? Mouse : Keyboard));
 
 /** 录制时实时显示已经按住的修饰键，让用户知道组合键正在被识别 */
 const recordingText = computed(() => {
   if (heldModifiers.value.length === 0) return '请按下键盘按键，或在此处按下鼠标按键';
-  return `${heldModifiers.value.map(getTriggerModifierLabel).join(' + ')} + …`;
+  return `${heldModifiers.value.map(modifier => getTriggerModifierLabel(modifier, formatOptions)).join(' + ')} + …`;
 });
 
 const recorderTooltip = `点击后按下新的键盘或鼠标按键。

@@ -10,6 +10,7 @@ import {
   type TriggerInput,
   type TriggerModifier
 } from './GlobalTrigger';
+import { getTriggerInputLabel, type TriggerFormatOptions } from './triggerFormat';
 import { getTriggerKeyInfo } from './triggerKeys';
 
 export const clampTriggerHoldMs = (value: unknown): number => {
@@ -61,7 +62,10 @@ export const getTriggerInputModifier = (input: TriggerInput): TriggerModifier | 
  * 校验触发器组合是否安全可用。
  * @returns 不合法时返回面向用户的原因，合法时返回 null
  */
-export const validateGlobalTrigger = (trigger: GlobalTrigger): string | null => {
+export const validateGlobalTrigger = (
+  trigger: GlobalTrigger,
+  options?: TriggerFormatOptions
+): string | null => {
   const { input, modifiers, gesture } = trigger;
 
   if (input.device === 'mouse') {
@@ -78,11 +82,12 @@ export const validateGlobalTrigger = (trigger: GlobalTrigger): string | null => 
   }
 
   if (keyInfo.kind === 'modifier') {
+    const label = getTriggerInputLabel(input, options);
     if (modifiers.length > 0) {
-      return `以 ${keyInfo.label} 作为主键时不能再叠加其他修饰键`;
+      return `以 ${label} 作为主键时不能再叠加其他修饰键`;
     }
     if (gesture !== 'double') {
-      return `单独的 ${keyInfo.label} 键只支持"双击"触发`;
+      return `单独的 ${label} 键只支持"双击"触发`;
     }
     return null;
   }
@@ -90,7 +95,9 @@ export const validateGlobalTrigger = (trigger: GlobalTrigger): string | null => 
   if (keyInfo.kind === 'standard') {
     const hasStrongModifier = modifiers.some(modifier => modifier !== 'shift');
     if (!hasStrongModifier) {
-      return '该按键需要搭配 Ctrl / Alt / Win 中的至少一个，否则会干扰正常输入';
+      return options?.isMac
+        ? '该按键需要搭配 Ctrl / Option / Cmd 中的至少一个，否则会干扰正常输入'
+        : '该按键需要搭配 Ctrl / Alt / Win 中的至少一个，否则会干扰正常输入';
     }
   }
 

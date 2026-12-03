@@ -18,7 +18,9 @@ const isDev = Boolean(devUrl);
 // 开发版和正式版的数据目录分开，互不影响，也可以同时运行。
 // 必须在申请单实例锁之前设置：锁是按数据目录区分的。
 app.setPath('userData', path.join(app.getPath('appData'), isDev ? 'moment-notes-dev' : 'moment-notes'));
-app.setAppUserModelId('com.moment-notes.app');
+if (process.platform === 'win32') {
+  app.setAppUserModelId('com.moment-notes.app');
+}
 
 const rendererDir = path.join(__dirname, 'renderer');
 const preloadPath = path.join(__dirname, 'preload.cjs');
@@ -61,6 +63,8 @@ const bootstrap = async () => {
 
   app.on('second-instance', () => mainWindow.show());
   app.on('activate', () => mainWindow.show());
+  // 常驻托盘，关闭所有窗口时不退出应用
+  app.on('window-all-closed', () => {});
   app.on('before-quit', () => mainWindow.prepareQuit());
   app.on('will-quit', () => {
     // 全局钩子与前台监听子进程不停掉的话进程无法正常退出
@@ -75,9 +79,45 @@ const bootstrap = async () => {
 
   await app.whenReady();
 
-  // 正式版不需要默认菜单（及其刷新、开发者工具等快捷键）；macOS 的复制粘贴依赖菜单，保留
-  if (!isDev && process.platform !== 'darwin') {
-    Menu.setApplicationMenu(null);
+  // 正式版不需要默认菜单（及其刷新、开发者工具等快捷键）；macOS 的复制粘贴依赖菜单，构建精简菜单
+  if (!isDev) {
+    if (process.platform === 'darwin') {
+      Menu.setApplicationMenu(
+        Menu.buildFromTemplate([
+          {
+            label: APP_TITLE,
+            submenu: [
+              { role: 'hide', label: `隐藏 ${APP_TITLE}` },
+              { role: 'hideOthers', label: '隐藏其他' },
+              { role: 'unhide', label: '全部显示' },
+              { type: 'separator' },
+              { role: 'quit', label: `退出 ${APP_TITLE}` }
+            ]
+          },
+          {
+            label: '编辑',
+            submenu: [
+              { role: 'undo', label: '撤销' },
+              { role: 'redo', label: '重做' },
+              { type: 'separator' },
+              { role: 'cut', label: '剪切' },
+              { role: 'copy', label: '复制' },
+              { role: 'paste', label: '粘贴' },
+              { role: 'selectAll', label: '全选' }
+            ]
+          },
+          {
+            label: '窗口',
+            submenu: [
+              { role: 'minimize', label: '最小化' },
+              { role: 'close', label: '关闭窗口' }
+            ]
+          }
+        ])
+      );
+    } else {
+      Menu.setApplicationMenu(null);
+    }
   }
 
   registerIpc({ mainWindow, triggers, foregroundApps, exclusionController });

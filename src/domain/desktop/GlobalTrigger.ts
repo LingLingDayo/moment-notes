@@ -61,6 +61,17 @@ export const DEFAULT_GLOBAL_TRIGGER: GlobalTrigger = {
   holdMs: TRIGGER_HOLD_MS_DEFAULT
 };
 
+export const MAC_DEFAULT_GLOBAL_TRIGGER: GlobalTrigger = {
+  enabled: true,
+  modifiers: ['alt', 'shift'],
+  input: { device: 'keyboard', code: 'KeyN' },
+  gesture: 'press',
+  holdMs: TRIGGER_HOLD_MS_DEFAULT
+};
+
+export const getDefaultGlobalTrigger = (isMac = false): GlobalTrigger =>
+  isMac ? MAC_DEFAULT_GLOBAL_TRIGGER : DEFAULT_GLOBAL_TRIGGER;
+
 const modifierOrder = new Map<string, number>(
   TRIGGER_MODIFIERS.map((modifier, index) => [modifier.id, index])
 );

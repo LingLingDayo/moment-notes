@@ -15,14 +15,16 @@ const isHttpUrl = (url: string): boolean => /^https?:\/\//i.test(url);
 
 const createAppUrlMatcher = (options: WindowOpenPolicyOptions) => {
   const devOrigin = options.devUrl ? new URL(options.devUrl).origin : null;
-  const rendererDir = path.resolve(options.rendererDir).toLowerCase();
+  const isWin32 = process.platform === 'win32';
+  const normalizePath = (p: string) => (isWin32 ? p.toLowerCase() : p);
+  const rendererDir = normalizePath(path.resolve(options.rendererDir));
 
   return (url: string): boolean => {
     try {
       const parsed = new URL(url);
       if (devOrigin) return parsed.origin === devOrigin;
       if (parsed.protocol !== 'file:') return false;
-      const filePath = path.resolve(fileURLToPath(parsed)).toLowerCase();
+      const filePath = normalizePath(path.resolve(fileURLToPath(parsed)));
       return filePath.startsWith(rendererDir + path.sep);
     } catch {
       return false;
@@ -39,6 +41,8 @@ const createAppUrlMatcher = (options: WindowOpenPolicyOptions) => {
 export const installWindowOpenPolicy = (options: WindowOpenPolicyOptions): void => {
   const isAppUrl = createAppUrlMatcher(options);
 
+  const isMac = process.platform === 'darwin';
+
   // 与 uTools 形态下独立便签窗口的参数保持一致：界面自带标题栏和圆角
   const detachedWindowOptions: BrowserWindowConstructorOptions = {
     width: 520,
@@ -48,8 +52,8 @@ export const installWindowOpenPolicy = (options: WindowOpenPolicyOptions): void 
     frame: false,
     transparent: true,
     backgroundColor: '#00000000',
-    hasShadow: false,
-    roundedCorners: false,
+    hasShadow: isMac,
+    roundedCorners: isMac,
     resizable: true,
     maximizable: false,
     fullscreenable: false,

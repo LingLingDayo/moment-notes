@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_GLOBAL_TRIGGER,
+  MAC_DEFAULT_GLOBAL_TRIGGER,
   TRIGGER_HOLD_MS_MAX,
   TRIGGER_HOLD_MS_MIN,
   cloneGlobalTrigger,
+  getDefaultGlobalTrigger,
   isSameGlobalTrigger,
   type GlobalTrigger
 } from './GlobalTrigger';
@@ -253,5 +255,34 @@ describe('桌面设置定义', () => {
     expect(HIDE_ON_BLUR_SETTING.codec.decode(false)).toBe(false);
     expect(HIDE_ON_BLUR_SETTING.codec.decode('yes')).toBeUndefined();
     expect(HIDE_ON_BLUR_SETTING.codec.encode(true)).toBe('true');
+  });
+
+  it('macOS 默认触发器应使用键盘按下组合，文案与校验应使用 Cmd / Option', () => {
+    expect(getDefaultGlobalTrigger(false)).toEqual(DEFAULT_GLOBAL_TRIGGER);
+    expect(getDefaultGlobalTrigger(true)).toEqual(MAC_DEFAULT_GLOBAL_TRIGGER);
+    expect(resolveTriggerBackend(MAC_DEFAULT_GLOBAL_TRIGGER)).toBe('accelerator');
+    expect(validateGlobalTrigger(MAC_DEFAULT_GLOBAL_TRIGGER, { isMac: true })).toBeNull();
+
+    const cmdTrigger = trigger({
+      modifiers: ['alt', 'meta'],
+      input: { device: 'keyboard', code: 'KeyN' },
+      gesture: 'press'
+    });
+    expect(getTriggerComboParts(cmdTrigger, { isMac: true })).toEqual(['Option', 'Cmd', 'N']);
+    expect(formatGlobalTrigger(cmdTrigger, { isMac: true })).toBe('Option + Cmd + N');
+
+    const plainKey = trigger({
+      modifiers: [],
+      input: { device: 'keyboard', code: 'KeyA' },
+      gesture: 'press'
+    });
+    expect(validateGlobalTrigger(plainKey, { isMac: true })).toContain('Option / Cmd');
+
+    const loneMeta = trigger({
+      modifiers: [],
+      input: { device: 'keyboard', code: 'MetaLeft' },
+      gesture: 'press'
+    });
+    expect(validateGlobalTrigger(loneMeta, { isMac: true })).toContain('Cmd');
   });
 });

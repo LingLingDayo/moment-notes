@@ -1,3 +1,4 @@
+import { systemPreferences } from 'electron';
 import type { UiohookKeyboardEvent, UiohookMouseEvent } from 'uiohook-napi';
 import type { GlobalTrigger, TriggerModifier } from '../../../src/domain/desktop/GlobalTrigger';
 import { TriggerMatcher, type TriggerInputEvent } from '../../../src/domain/desktop/TriggerMatcher';
@@ -16,6 +17,40 @@ interface ModifierState {
 let modulePromise: Promise<UiohookModule> | null = null;
 /** 正在使用钩子的监听实例数量，归零时停止钩子 */
 let activeCount = 0;
+let accessibilityPrompted = false;
+
+export const resetAccessibilityPromptForTests = (): void => {
+  accessibilityPrompted = false;
+};
+
+export interface AccessibilityCheckOptions {
+  platform?: typeof process.platform;
+  isTrustedAccessibilityClient?: (prompt: boolean) => boolean;
+}
+
+/**
+ * macOS 使用 uiohook 全局输入钩子前必须具备「辅助功能」权限；
+ * 未授权时首次尝试触发系统授权弹窗并抛出清晰提示，避免直接启动原生钩子报错或崩溃。
+ */
+export const ensureMacAccessibilityPermission = (options: AccessibilityCheckOptions = {}): void => {
+  const platform = options.platform ?? process.platform;
+  if (platform !== 'darwin') return;
+
+  const checkTrusted =
+    options.isTrustedAccessibilityClient ??
+    (prompt => systemPreferences.isTrustedAccessibilityClient(prompt));
+
+  if (checkTrusted(false)) return;
+
+  if (!accessibilityPrompted) {
+    accessibilityPrompted = true;
+    checkTrusted(true);
+  }
+
+  throw new Error(
+    '需要 macOS「辅助功能」权限才能使用鼠标、长按或双击触发，请在「系统设置 → 隐私与安全性 → 辅助功能」中授权后重试（或改用普通键盘按下组合键）'
+  );
+};
 
 /** 原生模块按需加载：只用系统快捷键时完全不会碰到它 */
 const loadUiohook = (): Promise<UiohookModule> => {
@@ -43,6 +78,7 @@ export const createHookBackend = async (
   trigger: GlobalTrigger,
   onTrigger: TriggerHandler
 ): Promise<TriggerBackendInstance> => {
+  ensureMacAccessibilityPermission();
   const { uIOhook, UiohookKey } = await loadUiohook();
   const keycodeLookup = buildKeycodeLookup(UiohookKey as unknown as Record<string, number>);
   const matcher = new TriggerMatcher({ trigger, onTrigger });

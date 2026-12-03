@@ -1,8 +1,9 @@
 import { computed, ref, watch } from 'vue';
 import { useDesktopStore } from '@stores/desktopStore';
-import { GLOBAL_TRIGGER_SETTING } from '../../../domain/desktop/DesktopSettings';
+import { isMacOS } from '@utils/storage';
 import {
   cloneGlobalTrigger,
+  getDefaultGlobalTrigger,
   isSameGlobalTrigger,
   type GlobalTrigger,
   type TriggerGesture,
@@ -38,6 +39,9 @@ export interface TriggerStatus {
  */
 export function useGlobalTriggerEditor() {
   const desktopStore = useDesktopStore();
+  const isMac = isMacOS();
+  const formatOptions = { isMac };
+  const defaultTrigger = getDefaultGlobalTrigger(isMac);
 
   const draft = ref<GlobalTrigger>(cloneGlobalTrigger(desktopStore.globalTrigger));
 
@@ -49,11 +53,11 @@ export function useGlobalTriggerEditor() {
     }
   );
 
-  const problem = computed(() => validateGlobalTrigger(draft.value));
+  const problem = computed(() => validateGlobalTrigger(draft.value, formatOptions));
 
   const update = (next: GlobalTrigger): void => {
     draft.value = next;
-    if (validateGlobalTrigger(next) !== null) return;
+    if (validateGlobalTrigger(next, formatOptions) !== null) return;
     void desktopStore.setGlobalTrigger(next);
   };
 
@@ -80,15 +84,15 @@ export function useGlobalTriggerEditor() {
   };
 
   const reset = (): void => {
-    draft.value = cloneGlobalTrigger(GLOBAL_TRIGGER_SETTING.defaultValue);
+    draft.value = cloneGlobalTrigger(defaultTrigger);
     void desktopStore.resetGlobalTrigger();
   };
 
-  const comboParts = computed(() => getTriggerComboParts(draft.value));
+  const comboParts = computed(() => getTriggerComboParts(draft.value, formatOptions));
   const gestureNote = computed(() => getTriggerGestureNote(draft.value));
   const canUseModifiers = computed(() => canCombineModifiers(draft.value.input));
-  const isDefault = computed(() => isSameGlobalTrigger(draft.value, GLOBAL_TRIGGER_SETTING.defaultValue));
-  const defaultLabel = formatGlobalTrigger(GLOBAL_TRIGGER_SETTING.defaultValue);
+  const isDefault = computed(() => isSameGlobalTrigger(draft.value, defaultTrigger));
+  const defaultLabel = formatGlobalTrigger(defaultTrigger, formatOptions);
 
   const status = computed<TriggerStatus>(() => {
     if (problem.value !== null) {
@@ -96,7 +100,7 @@ export function useGlobalTriggerEditor() {
       return {
         tone: 'error',
         text: problem.value,
-        detail: active.enabled ? `未应用，仍在使用 ${formatGlobalTrigger(active)}` : '未应用'
+        detail: active.enabled ? `未应用，仍在使用 ${formatGlobalTrigger(active, formatOptions)}` : '未应用'
       };
     }
     if (!draft.value.enabled) {

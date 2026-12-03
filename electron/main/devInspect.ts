@@ -43,7 +43,13 @@ export const attachDevInspectToWebContents = (contents: WebContents): void => {
     if (input.type !== 'keyDown') return;
     const isPlainF12 =
       input.key === 'F12' && !input.alt && !input.control && !input.meta && !input.shift;
-    if (!isPlainF12) return;
+    const isMacDevToolsShortcut =
+      input.meta &&
+      input.alt &&
+      !input.control &&
+      !input.shift &&
+      input.key.toLowerCase() === 'i';
+    if (!isPlainF12 && !isMacDevToolsShortcut) return;
 
     event.preventDefault();
     if (!contents.isDestroyed()) {

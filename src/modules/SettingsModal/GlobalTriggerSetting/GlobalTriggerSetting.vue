@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed, nextTick, ref, watch } from 'vue';
 import { RotateCcw } from '@lucide/vue';
+import { isMacOS } from '@utils/storage';
 import {
   TRIGGER_GESTURES,
   TRIGGER_HOLD_MS_DEFAULT,
@@ -9,7 +10,7 @@ import {
   TRIGGER_HOLD_MS_STEP,
   TRIGGER_MODIFIERS
 } from '../../../domain/desktop/GlobalTrigger';
-import { formatTriggerSeconds } from '../../../domain/desktop/triggerFormat';
+import { formatTriggerSeconds, getTriggerModifierLabel } from '../../../domain/desktop/triggerFormat';
 import SettingSlider from '../controls/SettingSlider.vue';
 import SettingSwitch from '../controls/SettingSwitch.vue';
 import SettingWrapper from '../controls/SettingWrapper.vue';
@@ -70,6 +71,7 @@ const {
   reset
 } = useGlobalTriggerEditor();
 
+const isMac = isMacOS();
 const summaryRef = ref<HTMLElement | null>(null);
 const switchTooltip = computed(() => {
   const state = `${status.value.text}${status.value.detail ? `：${status.value.detail}` : ''}`;
@@ -148,7 +150,7 @@ watch(
               :disabled="!canUseModifiers"
               @click="toggleModifier(modifier.id)"
             >
-              {{ modifier.label }}
+              {{ getTriggerModifierLabel(modifier.id, { isMac }) }}
             </button>
           </div>
         </SettingWrapper>
