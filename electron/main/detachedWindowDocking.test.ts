@@ -70,10 +70,11 @@ const createHarness = (platform: typeof process.platform = 'win32') => {
     hooks.get(WM_EXITSIZEMOVE)?.();
     vi.advanceTimersByTime(1);
   };
-  const drag = (x: number) => {
+  const drag = (x: number, y = win.bounds.y) => {
     begin();
     win.emit('will-move');
     win.bounds.x = x;
+    win.bounds.y = y;
     end();
   };
   const latestTransition = () => {
@@ -120,6 +121,67 @@ describe('DetachedWindowDocking', () => {
     expect(win.hide).toHaveBeenCalledOnce();
     expect(win.visible).toBe(false);
     expect(win.setBounds).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    { edge: 'left', x: -120, y: 100, endX: 0, endY: 740 },
+    { edge: 'right', x: 800, y: 100, endX: 1200, endY: 740 },
+    { edge: 'top', x: 200, y: -120, endX: 720, endY: 0 }
+  ])('wakes stably at the $edge endpoint after dragging off-screen', ({ edge, x, y, endX, endY }) => {
+    const { win, contents, drag, point, latestTransition, finish } = createHarness();
+    drag(x, y);
+    point(600, 800);
+    expect(latestTransition()).toMatchObject({ edge, hidden: true });
+    finish();
+
+    point(endX, endY);
+    expect(latestTransition()).toMatchObject({ edge, hidden: false });
+    finish();
+    vi.advanceTimersByTime(1000);
+    expect(win.showInactive).toHaveBeenCalledOnce();
+    expect(win.hide).toHaveBeenCalledOnce();
+    expect(win.visible).toBe(true);
+    expect(contents.send).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the dock after DPI rounding and releases only beyond the tolerance from the settled bounds', () => {
+    const { win, screen, contents, drag, point, latestTransition, finish } = createHarness();
+    win.setBounds.mockImplementation(bounds => {
+      win.bounds = { ...bounds, x: bounds.x - 1, y: bounds.y + 1, height: bounds.height - 1 };
+    });
+    drag(800);
+    expect(win.setBounds).toHaveBeenCalledExactlyOnceWith({ x: 680, y: 100, width: 520, height: 640 });
+    expect(win.getBounds()).toEqual({ x: 679, y: 101, width: 520, height: 639 });
+
+    point(600, 800);
+    expect(latestTransition()).toMatchObject({ edge: 'right', hidden: true });
+    finish();
+    point(1200, 100);
+    expect(latestTransition()).toMatchObject({ edge: 'right', hidden: false });
+    finish();
+
+    win.bounds.x -= 2;
+    screen.emit('display-metrics-changed');
+    vi.advanceTimersByTime(1000);
+    expect(contents.send).toHaveBeenCalledTimes(2);
+    expect(win.pinned).toBe(true);
+
+    win.bounds.x -= 1;
+    point(1200, 100);
+    expect(win.pinned).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('does not track a dock if the native snap misses its target beyond the tolerance', () => {
+    const { win, contents, drag, point } = createHarness();
+    win.setBounds.mockImplementation(bounds => {
+      win.bounds = { ...bounds, width: bounds.width - 3 };
+    });
+    drag(800);
+    point(600, 800);
+    expect(win.setBounds).toHaveBeenCalledOnce();
+    expect(contents.send).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('reveals only at the projected edge and stays above ordinary windows without focusing', () => {

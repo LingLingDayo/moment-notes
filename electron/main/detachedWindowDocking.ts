@@ -13,12 +13,18 @@ import { observeDetachedWindowManipulation, supportsDetachedWindowManipulation }
 
 const POINTER_POLL_MS = 32;
 const TRANSITION_TIMEOUT_MS = 600;
+const NATIVE_BOUNDS_TOLERANCE = 2;
 
 type DockScreen = Pick<Screen, 'getCursorScreenPoint' | 'getDisplayMatching' | 'getAllDisplays' | 'on' | 'off'>;
 
+interface SettledEdgeDock {
+  target: EdgeDock;
+  bounds: DockBounds;
+}
+
 interface DockedWindow {
   win: BrowserWindow;
-  dock: EdgeDock | null;
+  dock: SettledEdgeDock | null;
   exposure: DockExposure;
   userPinned: boolean;
   temporarilyRaised: boolean;
@@ -29,8 +35,9 @@ interface DockedWindow {
   cleanup: () => void;
 }
 
-const sameBounds = (a: DockBounds, b: DockBounds) =>
-  a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+const matchesBounds = (a: DockBounds, b: DockBounds, tolerance = NATIVE_BOUNDS_TOLERANCE): boolean =>
+  Math.abs(a.x - b.x) <= tolerance && Math.abs(a.y - b.y) <= tolerance &&
+  Math.abs(a.width - b.width) <= tolerance && Math.abs(a.height - b.height) <= tolerance;
 
 export class DetachedWindowDocking {
   private readonly windows = new Map<number, DockedWindow>();
@@ -188,16 +195,26 @@ export class DetachedWindowDocking {
   }
 
   private alignDock(state: DockedWindow, allowNewEdge: boolean): void {
-    const bounds = state.win.getBounds();
+    const { win } = state;
+    const bounds = win.getBounds();
     const display = this.screen.getDisplayMatching(bounds);
-    const previous = state.dock;
+    const previous = state.dock?.target;
     const candidate = findEdgeDock(bounds, display, this.screen.getAllDisplays(), previous?.edge);
     if (!candidate || (!allowNewEdge && (candidate.edge !== previous?.edge || candidate.displayId !== previous?.displayId))) {
       this.releaseDock(state);
       return;
     }
-    state.dock = candidate;
-    if (!sameBounds(candidate.bounds, bounds)) state.win.setBounds(candidate.bounds);
+    let settledBounds = bounds;
+    if (!matchesBounds(candidate.bounds, bounds, 0)) {
+      win.setBounds(candidate.bounds);
+      settledBounds = win.getBounds();
+    }
+    if (!matchesBounds(candidate.bounds, settledBounds)) {
+      this.releaseDock(state);
+      return;
+    }
+    // DIP 往返物理像素可能舍入；位置校验以系统实际落点为基准。
+    state.dock = { target: candidate, bounds: settledBounds };
   }
 
   private syncLayer(state: DockedWindow): void {
@@ -210,11 +227,12 @@ export class DetachedWindowDocking {
     for (const state of this.windows.values()) {
       const { dock, win } = state;
       if (!dock) continue;
-      const display = displays.find(item => item.id === dock.displayId);
-      const candidate = display && findEdgeDock(dock.bounds, display, displays, dock.edge);
-      if (!candidate || candidate.edge !== dock.edge || !sameBounds(candidate.bounds, dock.bounds)) {
+      const { target } = dock;
+      const display = displays.find(item => item.id === target.displayId);
+      const candidate = display && findEdgeDock(target.bounds, display, displays, target.edge);
+      if (!candidate || candidate.edge !== target.edge || !matchesBounds(candidate.bounds, target.bounds)) {
         this.releaseDock(state, true);
-      } else if (!this.isSuspended(state) && !sameBounds(win.getBounds(), dock.bounds)) {
+      } else if (!this.isSuspended(state) && !matchesBounds(win.getBounds(), dock.bounds)) {
         this.releaseDock(state, true);
       }
     }
@@ -253,15 +271,16 @@ export class DetachedWindowDocking {
     const { dock, win } = state;
     if (!dock || !this.shouldPoll(state)) return;
     const bounds = win.getBounds();
-    if (!sameBounds(dock.bounds, bounds)) {
+    if (!matchesBounds(dock.bounds, bounds)) {
       this.releaseDock(state, true);
       return;
     }
     const cursor = point ?? this.screen.getCursorScreenPoint();
     const exposure = nextDockExposure(state.exposure, {
       type: 'pointer',
-      inside: containsDockPoint(bounds, cursor),
-      atEdge: isDockTrigger(cursor, dock)
+      // 唤醒区域以工作区贴边点为准，即使原生窗口向内舍入了 1px 也不会反复收展。
+      inside: containsDockPoint(bounds, cursor) || containsDockPoint(dock.target.bounds, cursor),
+      atEdge: isDockTrigger(cursor, dock.target)
     });
     if (exposure !== state.exposure && (exposure === 'collapsing' || exposure === 'expanding')) {
       this.animate(state, exposure);
@@ -282,7 +301,7 @@ export class DetachedWindowDocking {
       // collapsed 只在渲染层确认已完全移出视口后才成立，显示时不会闪出旧帧。
       if (wasHidden && !win.isVisible()) win.showInactive();
     }
-    this.sendTransition(state, { id, edge: dock.edge, hidden: exposure === 'collapsing' });
+    this.sendTransition(state, { id, edge: dock.target.edge, hidden: exposure === 'collapsing' });
     // 未确认的帧不用于隐藏，避免渲染进程失去响应后留下无法安全唤醒的窗口。
     state.transitionTimer = setTimeout(() => this.releaseDock(state, true), TRANSITION_TIMEOUT_MS);
   }

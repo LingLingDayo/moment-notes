@@ -33,23 +33,25 @@ const bottom = (bounds: DockBounds): number => bounds.y + bounds.height;
 const overlaps = (start: number, end: number, otherStart: number, otherEnd: number): boolean =>
   Math.max(start, otherStart) < Math.min(end, otherEnd);
 
-const isAdjacent = (edge: DockEdge, bounds: DockBounds, other: DockBounds): boolean => {
+const isAdjacent = (edge: DockEdge, display: DockBounds, window: DockBounds, other: DockBounds): boolean => {
   if (edge === 'top') {
-    return other.y < bounds.y &&
-      bottom(other) >= bounds.y - DISPLAY_SEAM_TOLERANCE &&
-      overlaps(bounds.x, right(bounds), other.x, right(other));
+    return other.y < display.y &&
+      bottom(other) >= display.y - DISPLAY_SEAM_TOLERANCE &&
+      overlaps(Math.max(display.x, window.x), Math.min(right(display), right(window)), other.x, right(other));
   }
-  if (!overlaps(bounds.y, bottom(bounds), other.y, bottom(other))) return false;
+  if (!overlaps(Math.max(display.y, window.y), Math.min(bottom(display), bottom(window)), other.y, bottom(other))) {
+    return false;
+  }
   if (edge === 'left') {
-    return other.x < bounds.x && right(other) >= bounds.x - DISPLAY_SEAM_TOLERANCE;
+    return other.x < display.x && right(other) >= display.x - DISPLAY_SEAM_TOLERANCE;
   }
-  return right(other) > right(bounds) && other.x <= right(bounds) + DISPLAY_SEAM_TOLERANCE;
+  return right(other) > right(display) && other.x <= right(display) + DISPLAY_SEAM_TOLERANCE;
 };
 
-const distanceToEdge = (edge: DockEdge, bounds: DockBounds, workArea: DockBounds): number => {
-  if (edge === 'left') return Math.abs(bounds.x - workArea.x);
-  if (edge === 'right') return Math.abs(right(bounds) - right(workArea));
-  return Math.abs(bounds.y - workArea.y);
+const gapToEdge = (edge: DockEdge, bounds: DockBounds, workArea: DockBounds): number => {
+  if (edge === 'left') return bounds.x - workArea.x;
+  if (edge === 'right') return right(workArea) - right(bounds);
+  return bounds.y - workArea.y;
 };
 
 const alignToEdge = (edge: DockEdge, bounds: DockBounds, workArea: DockBounds): DockBounds => {
@@ -71,31 +73,30 @@ export const findEdgeDock = (
   const { id, bounds, workArea } = matchingDisplay;
   if (windowBounds.width > workArea.width || windowBounds.height > workArea.height) return null;
 
-  let closestEdge: DockEdge | undefined;
-  let closestDistance = Infinity;
+  let closest: EdgeDock | null = null;
+  let closestGap = Infinity;
   for (const edge of DOCK_EDGES) {
-    const distance = distanceToEdge(edge, windowBounds, workArea);
-    if (distance > EDGE_DOCK_THRESHOLD) continue;
-    if (displays.some(display => display.id !== id && isAdjacent(edge, bounds, display.bounds))) continue;
-    if (edge === preferredEdge) {
-      closestEdge = edge;
-      break;
-    }
-    if (distance < closestDistance) {
-      closestEdge = edge;
-      closestDistance = distance;
+    const gap = gapToEdge(edge, windowBounds, workArea);
+    if (gap > EDGE_DOCK_THRESHOLD) continue;
+    const aligned = alignToEdge(edge, windowBounds, workArea);
+    // 避免窗口在拖放时或者沿边夹回工作区后压到拼接段。
+    if (displays.some(display => display.id !== id && (
+      isAdjacent(edge, bounds, windowBounds, display.bounds) ||
+      isAdjacent(edge, bounds, aligned, display.bounds)
+    ))) continue;
+    const candidate = { edge, displayId: id, bounds: aligned };
+    if (edge === preferredEdge) return candidate;
+    if (gap < closestGap) {
+      closest = candidate;
+      closestGap = gap;
     }
   }
-  return closestEdge ? {
-    edge: closestEdge,
-    displayId: id,
-    bounds: alignToEdge(closestEdge, windowBounds, workArea)
-  } : null;
+  return closest;
 };
 
 export const containsDockPoint = (bounds: DockBounds, point: DockPoint): boolean =>
-  point.x >= bounds.x && point.x < right(bounds) &&
-  point.y >= bounds.y && point.y < bottom(bounds);
+  point.x >= bounds.x && point.x <= right(bounds) &&
+  point.y >= bounds.y && point.y <= bottom(bounds);
 
 export const isDockTrigger = (point: DockPoint, dock: EdgeDock): boolean => {
   const { bounds, edge } = dock;
