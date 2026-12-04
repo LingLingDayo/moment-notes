@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  bindUtoolsDetachedNoteDocking,
   buildDetachedNoteWindowBrowserUrl,
   buildDetachedNoteWindowPath,
   buildDetachedNoteWindowUrl,
@@ -11,9 +12,15 @@ import {
   isWindows10ClientEdgeClip,
   isWindowsRuntime,
   minimizeDetachedNoteWindow,
+  openDetachedNoteWindow,
   resolveWindowBoundsApplyOrder,
+  setDetachedNoteWindowEdgeDockingEnabled,
   subscribeDetachedNoteWindowEvents
 } from './detachedNoteWindow';
+import {
+  DETACHED_NOTE_DOCK_TRANSITION_CHANNEL,
+  type DetachedDockTransitionFinished
+} from './detachedNoteDockingProtocol';
 
 describe('detachedNoteWindow', () => {
   afterEach(() => {
@@ -214,6 +221,95 @@ describe('detachedNoteWindow', () => {
     });
     expect(options.hasShadow).toBe(false);
     expect(options.roundedCorners).toBe(false);
+  });
+
+  it('允许主插件退到后台继续吸附，完全退出则恢复便签并释放轮询', () => {
+    vi.useFakeTimers();
+    const unsubscribe = vi.fn();
+    const scheduleDockCallback = vi.fn((callback: () => void, delay: number, repeat: boolean) => {
+      const timer = repeat ? setInterval(callback, delay) : setTimeout(callback, delay);
+      return () => { if (repeat) clearInterval(timer); else clearTimeout(timer); };
+    });
+    const workArea = { x: 0, y: 0, width: 1200, height: 900 };
+    const display = { id: 1, bounds: workArea, workArea };
+    const bounds = { x: 60, y: 100, width: 520, height: 640 };
+    let visible = false;
+    let destroyed = false;
+    let pinned = false;
+    let loaded: (() => void) | undefined;
+    let pluginOut: ((processExit: boolean) => void) | undefined;
+    let finish: ((payload: DetachedDockTransitionFinished) => void) | undefined;
+    const noteWindow = {
+      webContents: { send: vi.fn() },
+      getBounds: () => ({ ...bounds }),
+      setBounds: (next: typeof bounds) => Object.assign(bounds, next),
+      isVisible: () => visible,
+      show: vi.fn(() => { visible = true; }),
+      hide: vi.fn(() => { visible = false; }),
+      moveTop: vi.fn(),
+      isAlwaysOnTop: () => pinned,
+      setAlwaysOnTop: (next: boolean) => { pinned = next; },
+      isDestroyed: () => destroyed,
+      isMinimized: () => false,
+      isMaximized: () => false,
+      isFullScreen: () => false
+    };
+    vi.stubGlobal('window', {
+      location: { href: 'file:///index.html' },
+      utools: {
+        isMacOS: () => true,
+        createBrowserWindow: (_path: string, _options: unknown, ready: () => void) => {
+          loaded = ready;
+          return noteWindow;
+        },
+        getCursorScreenPoint: () => ({ x: 800, y: 300 }),
+        getAllDisplays: () => [display],
+        getDisplayMatching: () => display,
+        onPluginOut: (callback: (exiting: boolean) => void) => { pluginOut = callback; }
+      },
+      services: { detachedNote: {
+        scheduleDockCallback,
+        onDockTransitionFinished: (callback: (payload: DetachedDockTransitionFinished) => void) => {
+          finish = callback;
+          return unsubscribe;
+        }
+      } }
+    });
+
+    const dispose = bindUtoolsDetachedNoteDocking();
+    try {
+      setDetachedNoteWindowEdgeDockingEnabled(true);
+      expect(openDetachedNoteWindow({ id: 'exit-test', backgroundColor: '#ffffff' })).toBe('created');
+      loaded?.();
+      bounds.x = 5;
+      vi.advanceTimersByTime(280);
+      const collapse = noteWindow.webContents.send.mock.lastCall?.[1];
+      expect(collapse).toMatchObject({ edge: 'left', hidden: true });
+      expect(scheduleDockCallback).toHaveBeenNthCalledWith(1, expect.any(Function), 40, true);
+      expect(scheduleDockCallback).toHaveBeenNthCalledWith(2, expect.any(Function), 600, false);
+
+      finish?.({ noteId: 'other-note', id: collapse.id });
+      expect(noteWindow.hide).not.toHaveBeenCalled();
+      finish?.({ noteId: 'exit-test', id: collapse.id });
+      expect(visible).toBe(false);
+      pluginOut?.(false);
+      expect(visible).toBe(false);
+      expect(vi.getTimerCount()).toBe(1);
+
+      pluginOut?.(true);
+      expect(visible).toBe(true);
+      expect(noteWindow.webContents.send).toHaveBeenLastCalledWith(
+        DETACHED_NOTE_DOCK_TRANSITION_CHANNEL, { id: collapse.id + 1, edge: null, hidden: false }
+      );
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      dispose();
+      destroyed = true;
+      setDetachedNoteWindowEdgeDockingEnabled(true);
+      setDetachedNoteWindowEdgeDockingEnabled(false);
+      vi.useRealTimers();
+    }
+    expect(unsubscribe).toHaveBeenCalledOnce();
   });
 });
 

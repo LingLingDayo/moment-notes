@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { onMounted, onUnmounted } from 'vue';
 import type { DetachedDockTransition } from '../infrastructure/desktop/DesktopApi';
 import { desktopBridge } from '../infrastructure/desktop/desktopBridge';
+import type { RuntimePlatform } from '../infrastructure/platform/platform';
 import { useDetachedNoteDocking } from './useDetachedNoteDocking';
 
 vi.mock('vue', () => ({ onMounted: vi.fn(), onUnmounted: vi.fn() }));
@@ -9,9 +10,16 @@ vi.mock('../infrastructure/desktop/desktopBridge', () => ({
   desktopBridge: { onDetachedDockTransition: vi.fn(), finishDetachedDockTransition: vi.fn() }
 }));
 
-const setup = (reduceMotion = false, enabled = true) => {
+const setup = (reduceMotion = false, platform: RuntimePlatform = 'electron', noteId: string | null = 'note-1') => {
   const unsubscribe = vi.fn();
   vi.mocked(desktopBridge.onDetachedDockTransition).mockReturnValue(unsubscribe);
+  const utoolsService = {
+    onDockTransition: vi.fn<(listener: (event: DetachedDockTransition) => void) => () => void>(() => unsubscribe),
+    finishDockTransition: vi.fn()
+  };
+  if (platform === 'utools') {
+    vi.stubGlobal('window', { services: { detachedNote: utoolsService } });
+  }
   const style = { transform: '', opacity: '' };
   const animations: Array<{ finish: () => void; cancel: () => void }> = [];
   const animate = vi.fn(() => {
@@ -42,13 +50,14 @@ const setup = (reduceMotion = false, enabled = true) => {
   });
   vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
 
-  useDetachedNoteDocking(enabled);
+  useDetachedNoteDocking(platform, noteId);
   vi.mocked(onMounted).mock.lastCall?.[0]();
   const dispatch = (event: DetachedDockTransition) => {
-    vi.mocked(desktopBridge.onDetachedDockTransition).mock.lastCall?.[0](event);
+    const subscribe = platform === 'utools' ? utoolsService.onDockTransition : vi.mocked(desktopBridge.onDetachedDockTransition);
+    subscribe.mock.lastCall?.[0](event);
   };
   const unmount = () => { vi.mocked(onUnmounted).mock.lastCall?.[0](); };
-  return { dispatch, unmount, unsubscribe, style, animate, animations, paint, getTransform };
+  return { dispatch, unmount, unsubscribe, style, animate, animations, paint, getTransform, utoolsService };
 };
 
 const EXPANDED_TRANSFORM = 'translate3d(0, 0, 0)';
@@ -137,8 +146,38 @@ describe('独立悬浮便签渲染层收展', () => {
     expect(desktopBridge.finishDetachedDockTransition).not.toHaveBeenCalled();
   });
 
-  it('非桌面端不注册渲染层动画监听', () => {
-    setup(false, false);
+  it('uTools 使用同一动画，并在透明帧提交后回执便签 ID 和过渡序号', async () => {
+    const { dispatch, style, animate, animations, paint, unmount, unsubscribe, utoolsService } = setup(false, 'utools');
+    const offscreen = 'translate3d(100%, 0, 0)';
+    dispatch({ id: 8, edge: 'right', hidden: true });
+    expect(animate).toHaveBeenLastCalledWith(
+      [{ transform: EXPANDED_TRANSFORM }, { transform: offscreen }], expect.any(Object)
+    );
+    animations[0]!.finish();
+    await Promise.resolve();
+    expect(style.opacity).toBe('0');
+    paint();
+    expect(utoolsService.finishDockTransition).not.toHaveBeenCalled();
+    paint();
+    expect(utoolsService.finishDockTransition).toHaveBeenCalledExactlyOnceWith('note-1', 8);
+
+    dispatch({ id: 9, edge: 'right', hidden: false });
+    expect(animate).toHaveBeenLastCalledWith(
+      [{ transform: offscreen }, { transform: EXPANDED_TRANSFORM }], expect.any(Object)
+    );
+    expect(desktopBridge.onDetachedDockTransition).not.toHaveBeenCalled();
+    expect(desktopBridge.finishDetachedDockTransition).not.toHaveBeenCalled();
+    unmount();
+    expect(unsubscribe).toHaveBeenCalledOnce();
+  });
+
+  it('uTools 缺少便签 ID 时不注册动画监听', () => {
+    const { utoolsService } = setup(false, 'utools', null);
+    expect(utoolsService.onDockTransition).not.toHaveBeenCalled();
+  });
+
+  it('浏览器端不注册渲染层动画监听', () => {
+    setup(false, 'browser');
     expect(desktopBridge.onDetachedDockTransition).not.toHaveBeenCalled();
   });
 });

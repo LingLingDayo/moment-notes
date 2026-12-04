@@ -9,6 +9,7 @@ import NotePreviewModal from '@components/NotePreviewModal.vue';
 import { resolveValidCategoryId } from './domain/category/categoryRules';
 import { eventBus } from './domain/events/DomainEventBus';
 import {
+  bindUtoolsDetachedNoteDocking,
   handleDetachedNoteReady,
   minimizeDetachedNoteWindow,
   refreshDetachedNoteWindows,
@@ -70,6 +71,10 @@ onMounted(() => {
 
   switch (platform) {
     case 'utools': {
+      let active = true;
+      unsubscribeCallbacks.push(() => { active = false; });
+      unsubscribeCallbacks.push(bindUtoolsDetachedNoteDocking());
+      void desktopStore.init();
       const detachedNoteService = window.services?.detachedNote;
       if (detachedNoteService) {
         unsubscribeCallbacks.push(
@@ -94,6 +99,8 @@ onMounted(() => {
 
       // 监听 uTools 插件进入事件
       window.utools.onPluginEnter((action: any) => {
+        if (!active) return;
+        void desktopStore.init();
         // 触发数据加载以保证是最新的
         store.loadData();
 

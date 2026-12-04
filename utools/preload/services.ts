@@ -1,7 +1,14 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { clearInterval, clearTimeout, setInterval, setTimeout } from 'node:timers';
 import { ipcRenderer } from 'electron';
+import {
+  DETACHED_NOTE_DOCK_TRANSITION_CHANNEL,
+  DETACHED_NOTE_DOCK_TRANSITION_FINISHED_CHANNEL,
+  parseDetachedDockTransition,
+  parseDetachedDockTransitionFinished
+} from '../../src/infrastructure/windows/detachedNoteDockingProtocol';
 
 // uTools Preload Service Entry
 const DETACHED_NOTE_CHANGED_CHANNEL = 'moment-notes:detached-note-changed';
@@ -109,6 +116,27 @@ window.services = {
     },
     onMinimizeRequested(callback: (noteId: string) => void): () => void {
       return subscribeIpc(DETACHED_NOTE_MINIMIZE_CHANNEL, callback);
+    },
+    onDockTransition(callback) {
+      return subscribeIpc(DETACHED_NOTE_DOCK_TRANSITION_CHANNEL, raw => {
+        const transition = parseDetachedDockTransition(raw);
+        if (transition) callback(transition);
+      });
+    },
+    finishDockTransition(noteId, id) {
+      window.utools.sendToParent(DETACHED_NOTE_DOCK_TRANSITION_FINISHED_CHANNEL, { noteId, id });
+    },
+    onDockTransitionFinished(callback) {
+      return subscribeIpc(DETACHED_NOTE_DOCK_TRANSITION_FINISHED_CHANNEL, raw => {
+        const result = parseDetachedDockTransitionFinished(raw);
+        if (result) callback(result);
+      });
+    },
+    scheduleDockCallback(callback, delay, repeat) {
+      // uTools 主界面隐藏时，页面定时器可能被 Chromium 限频。
+      const timer = repeat ? setInterval(callback, delay) : setTimeout(callback, delay);
+      timer.unref();
+      return () => { if (repeat) clearInterval(timer); else clearTimeout(timer); };
     }
   }
 };

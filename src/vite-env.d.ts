@@ -42,6 +42,12 @@ interface Window {
       onReady?(callback: (noteId: string) => void): () => void;
       requestMinimize?(noteId: string): void;
       onMinimizeRequested?(callback: (noteId: string) => void): () => void;
+      onDockTransition(callback: (payload: import('./infrastructure/desktop/DesktopApi').DetachedDockTransition) => void): () => void;
+      finishDockTransition(noteId: string, id: number): void;
+      onDockTransitionFinished(
+        callback: (payload: import('./infrastructure/windows/detachedNoteDockingProtocol').DetachedDockTransitionFinished) => void
+      ): () => void;
+      scheduleDockCallback?(callback: () => void, delay: number, repeat: boolean): () => void;
     };
   };
 }

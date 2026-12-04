@@ -1,7 +1,8 @@
 import { onMounted, onUnmounted } from 'vue';
 import type { DockEdge } from '../domain/window/edgeDocking';
 import type { DetachedDockTransition } from '../infrastructure/desktop/DesktopApi';
-import { desktopBridge } from '../infrastructure/desktop/desktopBridge';
+import type { RuntimePlatform } from '../infrastructure/platform/platform';
+import { resolveDetachedNoteDockingBridge } from '../infrastructure/windows/detachedNoteDockingBridge';
 
 const SLIDE_DURATION_MS = 165;
 const SLIDE_EASING = 'cubic-bezier(0.22, 0.61, 0.36, 1)';
@@ -12,8 +13,9 @@ const EDGE_TRANSFORM: Record<DockEdge, string> = {
   top: 'translate3d(0, -100%, 0)'
 };
 
-export const useDetachedNoteDocking = (enabled: boolean): void => {
-  if (!enabled) return;
+export const useDetachedNoteDocking = (platform: RuntimePlatform, noteId: string | null): void => {
+  const bridge = resolveDetachedNoteDockingBridge(platform, noteId);
+  if (!bridge) return;
   let animation: Animation | undefined;
   let frame: number | undefined;
   let activeId = 0;
@@ -54,7 +56,7 @@ export const useDetachedNoteDocking = (enabled: boolean): void => {
       frame = requestAnimationFrame(() => {
         frame = requestAnimationFrame(() => {
           frame = undefined;
-          desktopBridge.finishDetachedDockTransition(id);
+          bridge.finish(id);
         });
       });
     };
@@ -70,9 +72,10 @@ export const useDetachedNoteDocking = (enabled: boolean): void => {
     void animation.finished.then(finish, () => undefined);
   };
 
-  onMounted(() => { unsubscribe = desktopBridge.onDetachedDockTransition(slide); });
+  onMounted(() => { unsubscribe = bridge.subscribe(slide); });
   onUnmounted(() => {
     unsubscribe?.();
+    activeId++;
     stop();
     document.body.style.transform = '';
     document.body.style.opacity = '';

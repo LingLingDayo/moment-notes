@@ -30,7 +30,7 @@ import { useDetachedNoteDocking } from './useDetachedNoteDocking';
 const store = useStickyNotesStore();
 const noteId = getDetachedNoteId();
 const platform = getRuntimePlatform();
-useDetachedNoteDocking(platform === 'electron');
+useDetachedNoteDocking(platform, noteId);
 const capabilities = getPlatformCapabilities(platform);
 const isReady = ref(false);
 const isAlwaysOnTop = ref(false);
@@ -120,6 +120,7 @@ const toggleMaximize = () => {
     case 'utools':
       if (window.services?.detachedNote && noteId) {
         window.services.detachedNote.requestToggleMaximize(noteId, currentBounds);
+        return;
       }
       break;
     case 'electron':

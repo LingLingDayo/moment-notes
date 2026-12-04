@@ -1,5 +1,6 @@
 import { assertUnreachablePlatform, getOsPlatform, getRuntimePlatform } from '../platform/platform';
 import { DETACHED_NOTE_VIEW, readDetachedNoteId } from '../../domain/window/detachedNoteRoute';
+import { UtoolsDetachedWindowDocking } from './utoolsDetachedWindowDocking';
 
 export { DETACHED_NOTE_VIEW } from '../../domain/window/detachedNoteRoute';
 export const DETACHED_NOTE_REFRESH_CHANNEL = 'moment-notes:detached-note-refresh';
@@ -29,6 +30,8 @@ type DetachedWindowInstance = ReturnType<typeof utools.createBrowserWindow>;
 
 const detachedNoteWindows = new Map<string, DetachedWindowInstance>();
 const restoreBoundsMap = new Map<string, WindowBounds>();
+const detachedWindowDocking = new UtoolsDetachedWindowDocking();
+const pendingBorderStrip = new WeakSet<DetachedWindowInstance>();
 
 export const computeDetachedNoteMaximizeToggle = (input: {
   currentBounds: WindowBounds;
@@ -162,6 +165,43 @@ const notifyMaximizeChanged = (noteWindow: DetachedWindowInstance, maximized: bo
 const forgetDetachedNoteWindow = (noteId: string) => {
   detachedNoteWindows.delete(noteId);
   restoreBoundsMap.delete(noteId);
+  detachedWindowDocking.untrack(noteId);
+};
+
+const trackDetachedNoteWindow = (noteId: string, noteWindow: DetachedWindowInstance) => {
+  detachedWindowDocking.track(noteId, noteWindow, () => {
+    if (detachedNoteWindows.get(noteId) === noteWindow) forgetDetachedNoteWindow(noteId);
+  });
+};
+
+export const setDetachedNoteWindowEdgeDockingEnabled = (enabled: boolean): void => {
+  if (enabled) {
+    detachedNoteWindows.forEach((noteWindow, noteId) => {
+      if (noteWindow.isDestroyed()) {
+        forgetDetachedNoteWindow(noteId);
+      } else {
+        trackDetachedNoteWindow(noteId, noteWindow);
+        if (restoreBoundsMap.has(noteId)) detachedWindowDocking.setMaximized(noteId, true);
+      }
+    });
+  }
+  detachedWindowDocking.setEnabled(enabled);
+};
+
+export const bindUtoolsDetachedNoteDocking = (): (() => void) => {
+  if (typeof window === 'undefined') return () => undefined;
+  let active = true;
+  const unsubscribe = window.services?.detachedNote?.onDockTransitionFinished?.(({ noteId, id }) => {
+    if (active) detachedWindowDocking.finishTransition(noteId, id);
+  });
+  window.utools?.onPluginOut?.(processExit => {
+    if (active && processExit === true) detachedWindowDocking.dispose();
+  });
+  return () => {
+    active = false;
+    unsubscribe?.();
+    detachedWindowDocking.dispose();
+  };
 };
 
 export const getDetachedNoteId = (search = window.location.search): string | null => readDetachedNoteId(search);
@@ -261,16 +301,18 @@ const stripWindowsSystemBorderThen = (
     if (!noteWindow.isDestroyed()) next();
   };
 
-  if (!isWindowsRuntime() || typeof noteWindow.setAlwaysOnTop !== 'function') {
+  if (pendingBorderStrip.has(noteWindow)) return;
+  if (!isWindowsRuntime() || typeof noteWindow.setAlwaysOnTop !== 'function' || noteWindow.isAlwaysOnTop()) {
     runNext();
     return;
   }
 
   // 必须在便签内容仍透明时做：置顶切换会强迫 DWM 重算无边框分层窗并去掉系统黑边。
   // 内容可见后再做会打断放大渐入并闪一下；等入场结束再做则黑边会残留。
+  pendingBorderStrip.add(noteWindow);
   noteWindow.setAlwaysOnTop(true);
   window.setTimeout(() => {
-    if (!noteWindow.isDestroyed()) {
+    if (pendingBorderStrip.delete(noteWindow) && !noteWindow.isDestroyed()) {
       noteWindow.setAlwaysOnTop(false);
     }
     runNext();
@@ -288,10 +330,11 @@ const revealDetachedNoteWindow = (noteWindow: DetachedWindowInstance) => {
   });
 };
 
-const focusExistingWindow = (noteWindow: DetachedWindowInstance) => {
+const focusExistingWindow = (noteId: string, noteWindow: DetachedWindowInstance) => {
   if (noteWindow.isMinimized()) {
     noteWindow.restore();
   }
+  detachedWindowDocking.revealForFocus(noteId);
   noteWindow.show();
   noteWindow.moveTop();
   noteWindow.focus?.();
@@ -355,10 +398,10 @@ export const openDetachedNoteWindow = (
 
   const existingWindow = detachedNoteWindows.get(options.id);
   if (existingWindow && !existingWindow.isDestroyed()) {
-    focusExistingWindow(existingWindow);
+    focusExistingWindow(options.id, existingWindow);
     return 'focused';
   }
-  detachedNoteWindows.delete(options.id);
+  if (existingWindow) forgetDetachedNoteWindow(options.id);
 
   try {
     let noteWindow: DetachedWindowInstance | null = null;
@@ -378,19 +421,22 @@ export const openDetachedNoteWindow = (
     subscribeDetachedNoteWindowEvents(noteWindow, {
       maximize: () => {
         if (!noteWindow || noteWindow.isDestroyed()) return;
+        detachedWindowDocking.setMaximized(options.id, true);
         noteWindow.webContents.send(DETACHED_NOTE_MAXIMIZE_CHANGE_CHANNEL, true);
       },
       unmaximize: () => {
         if (!noteWindow || noteWindow.isDestroyed()) return;
         restoreBoundsMap.delete(options.id);
+        detachedWindowDocking.setMaximized(options.id, false);
         noteWindow.webContents.send(DETACHED_NOTE_MAXIMIZE_CHANGE_CHANNEL, false);
       },
       closed: () => {
-        forgetDetachedNoteWindow(options.id);
+        if (detachedNoteWindows.get(options.id) === noteWindow) forgetDetachedNoteWindow(options.id);
       }
     });
 
     detachedNoteWindows.set(options.id, noteWindow);
+    trackDetachedNoteWindow(options.id, noteWindow);
     return 'created';
   } catch (error) {
     console.error('Failed to open detached note window:', error);
@@ -414,7 +460,9 @@ export const setDetachedNoteWindowAlwaysOnTop = (noteId: string, alwaysOnTop: bo
     forgetDetachedNoteWindow(noteId);
     return;
   }
-  noteWindow.setAlwaysOnTop(alwaysOnTop);
+  pendingBorderStrip.delete(noteWindow);
+  trackDetachedNoteWindow(noteId, noteWindow);
+  detachedWindowDocking.setPinned(noteId, alwaysOnTop);
 };
 
 export const isDetachedNoteWindowMaximized = (noteId: string): boolean => {
@@ -454,6 +502,7 @@ export const toggleDetachedNoteWindowMaximize = (
     restoreBoundsMap.delete(noteId);
   }
 
+  detachedWindowDocking.setMaximized(noteId, plan.maximized);
   notifyMaximizeChanged(noteWindow, plan.maximized);
   return plan.maximized;
 };
@@ -476,6 +525,7 @@ export const minimizeDetachedNoteWindow = (noteId: string): boolean => {
   if (typeof noteWindow.setMinimizable === 'function') {
     noteWindow.setMinimizable(true);
   }
+  detachedWindowDocking.prepareMinimize(noteId);
   noteWindow.minimize();
   return true;
 };
