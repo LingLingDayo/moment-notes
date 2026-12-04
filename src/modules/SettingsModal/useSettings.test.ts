@@ -1,11 +1,11 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 import { useSettings } from './useSettings';
 import { SETTINGS_SCHEMA } from './settingsConfig';
 import { useStickyNotesStore } from '@stores/stickyNotes';
 import { useUiStore } from '@stores/uiStore';
 import { storage } from '@utils/storage';
-import { ENABLE_AUTO_COPY_SELECTION_SETTING } from '../../domain/settings/AppSettingRegistry';
+import { DETACHED_EDGE_DOCKING_SETTING, ENABLE_AUTO_COPY_SELECTION_SETTING } from '../../domain/settings/AppSettingRegistry';
 import {
   DOUBLE_CLICK_NOTE_ACTIONS,
   CTRL_DOUBLE_CLICK_NOTE_ACTION_SETTING
@@ -17,6 +17,8 @@ describe('useSettings 设置项双向绑定 Hook', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
   });
+
+  afterEach(() => vi.unstubAllGlobals());
 
   it('读取与修改常规设置项（重点覆盖修复后的 enableAutoCopySelection）', () => {
     const { getSettingValue } = useSettings();
@@ -67,6 +69,22 @@ describe('useSettings 设置项双向绑定 Hook', () => {
     const ids = SETTINGS_SCHEMA.map(group => group.id);
     expect(ids.indexOf('data')).toBe(ids.indexOf('about') - 1);
     expect(ids.indexOf('data')).toBeGreaterThan(ids.indexOf('desktop'));
+  });
+
+  it.each([
+    ['electron', { desktop: { platform: 'electron' } }, true],
+    ['utools', { utools: {} }, true],
+    ['browser', {}, false]
+  ] as const)('常规设置的贴边开关在 %s 的显隐符合注册表', (_platform, window, visible) => {
+    vi.stubGlobal('window', window);
+    const group = SETTINGS_SCHEMA.find(group => group.id === 'general');
+    const setting = group?.items.find(item => item.key === DETACHED_EDGE_DOCKING_SETTING.key);
+    const desktop = SETTINGS_SCHEMA.find(group => group.id === 'desktop');
+
+    expect(setting?.type).toBe('switch');
+    expect(setting?.default).toBe(DETACHED_EDGE_DOCKING_SETTING.defaultValue);
+    expect(typeof setting?.visible === 'function' && setting.visible({})).toBe(visible);
+    expect(desktop?.items.some(item => item.key === DETACHED_EDGE_DOCKING_SETTING.key)).toBe(false);
   });
 
   it('SETTINGS_SCHEMA 不再包含已移除的快捷操作与快捷操作指南板块', () => {

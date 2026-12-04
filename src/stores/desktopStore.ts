@@ -14,16 +14,16 @@ import {
   type ExcludedAppRule
 } from '../domain/desktop/ExcludedApp';
 import { cloneGlobalTrigger, getDefaultGlobalTrigger, type GlobalTrigger } from '../domain/desktop/GlobalTrigger';
-import { decodeSettingValue } from '../domain/settings/SettingDefinition';
+import { decodeSettingValue, isSettingAvailableOn } from '../domain/settings/SettingDefinition';
 import { desktopBridge } from '../infrastructure/desktop/desktopBridge';
-import { isMacOS } from '../infrastructure/platform/platform';
+import { getRuntimePlatform, isMacOS } from '../infrastructure/platform/platform';
 import { settingRepository } from '../infrastructure/storage/SettingRepository';
+import { setDetachedNoteWindowEdgeDockingEnabled } from '../infrastructure/windows/detachedNoteWindow';
 import { storage } from '../utils/storage';
 
 /**
- * 桌面应用（Electron）形态专属的窗口行为设置：全局唤起快捷键、失焦自动隐藏。
- * 合法性由领域层的设置定义决定，这里只负责保存状态、持久化，并把结果同步给主进程。
- * 非桌面形态下不会初始化，所有 action 都是空操作。
+ * 窗口行为设置：独立便签贴边在 uTools 和 Electron 上生效，其余设置由 Electron 主进程处理。
+ * 合法性与适用平台由领域层定义，这里保存状态并同步给对应宿主。
  */
 export const useDesktopStore = defineStore('desktopStore', () => {
   const globalTrigger = ref<GlobalTrigger>(cloneGlobalTrigger(GLOBAL_TRIGGER_SETTING.defaultValue));
@@ -37,7 +37,8 @@ export const useDesktopStore = defineStore('desktopStore', () => {
   let initialized = false;
   let syncToken = 0;
 
-  const isActive = (): boolean => initialized && desktopBridge.isAvailable();
+  const isActive = (): boolean =>
+    initialized && getRuntimePlatform() === 'electron' && desktopBridge.isAvailable();
 
   /** 把当前桌面端设置推给主进程。连续调用时只采纳最后一次的结果。 */
   const syncToMainProcess = async (): Promise<TriggerRegistrationResult | null> => {
@@ -60,8 +61,19 @@ export const useDesktopStore = defineStore('desktopStore', () => {
 
   /** 只应在主窗口调用：主进程不接受独立便签窗口推送的窗口设置 */
   const init = async (): Promise<void> => {
-    if (initialized || !desktopBridge.isAvailable()) return;
+    const platform = getRuntimePlatform();
+    if (!isSettingAvailableOn(DETACHED_EDGE_DOCKING_SETTING, platform)) return;
+    if (initialized) {
+      if (platform === 'utools') setDetachedNoteWindowEdgeDockingEnabled(detachedEdgeDocking.value);
+      return;
+    }
+    if (platform === 'electron' && !desktopBridge.isAvailable()) return;
     initialized = true;
+    detachedEdgeDocking.value = settingRepository.get(DETACHED_EDGE_DOCKING_SETTING);
+    if (platform === 'utools') {
+      setDetachedNoteWindowEdgeDockingEnabled(detachedEdgeDocking.value);
+      return;
+    }
     const hasStoredTrigger = storage.getItem(GLOBAL_TRIGGER_SETTING.storageKey) !== null;
     globalTrigger.value = cloneGlobalTrigger(
       hasStoredTrigger
@@ -69,7 +81,6 @@ export const useDesktopStore = defineStore('desktopStore', () => {
         : resolveDefaultTrigger()
     );
     hideOnBlur.value = settingRepository.get(HIDE_ON_BLUR_SETTING);
-    detachedEdgeDocking.value = settingRepository.get(DETACHED_EDGE_DOCKING_SETTING);
     excludedApps.value = cloneExcludedApps(settingRepository.get(EXCLUDED_APPS_SETTING));
     await syncToMainProcess();
   };
@@ -99,10 +110,15 @@ export const useDesktopStore = defineStore('desktopStore', () => {
   };
 
   const setDetachedEdgeDocking = async (value: unknown): Promise<void> => {
-    if (!isActive()) return;
+    const platform = getRuntimePlatform();
+    if (!initialized || !isSettingAvailableOn(DETACHED_EDGE_DOCKING_SETTING, platform)) return;
     const enabled = decodeSettingValue(DETACHED_EDGE_DOCKING_SETTING, value);
     if (enabled === undefined) return;
     detachedEdgeDocking.value = settingRepository.set(DETACHED_EDGE_DOCKING_SETTING, enabled);
+    if (platform === 'utools') {
+      setDetachedNoteWindowEdgeDockingEnabled(detachedEdgeDocking.value);
+      return;
+    }
     await syncToMainProcess();
   };
 

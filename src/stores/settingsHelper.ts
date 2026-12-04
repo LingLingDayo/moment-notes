@@ -1,9 +1,11 @@
 import { AppSettings } from '@type';
 import {
   APP_SETTING_DEFINITIONS,
-  decodeSettingValue
+  decodeSettingValue,
+  isSettingAvailableOn
 } from '../domain/settings/AppSettingRegistry';
-import { applyDesktopSettings, getDesktopSettings } from './desktopSettingsHelper';
+import { getRuntimePlatform } from '../infrastructure/platform/platform';
+import { applyDesktopSettings, getDesktopSettings, isWindowSettingKey } from './desktopSettingsHelper';
 
 export const getCurrentSettings = (
   uiStore: any,
@@ -52,7 +54,9 @@ export const applySettings = (
   if (!settings || typeof settings !== 'object') return;
 
   // 1. 遍历应用设置注册表驱动解码与赋值
+  const platform = getRuntimePlatform();
   for (const def of APP_SETTING_DEFINITIONS) {
+    if (isWindowSettingKey(def.key) || ('platforms' in def && !isSettingAvailableOn(def, platform))) continue;
     const rawVal = (settings as any)[def.key];
     if (rawVal === undefined) continue;
 
@@ -99,7 +103,7 @@ export const applySettings = (
     });
   }
 
-  // 3. 桌面专属设置恢复
+  // 3. 窗口设置恢复
   applyDesktopSettings(settings);
 
   // 4. 当前分类视图更新

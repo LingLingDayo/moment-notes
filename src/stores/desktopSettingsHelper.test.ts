@@ -52,9 +52,14 @@ describe('desktopSettingsHelper', () => {
     expect(exported.excludedApps?.[0]).not.toBe(store.excludedApps[0]);
   });
 
-  it.each<SettingPlatform>(['utools', 'browser'])('%s 形态下不导出桌面设置，也不访问 Store', platform => {
-    const { resolveStore, context } = createContext(platform);
+  it('uTools 只导出独立便签贴边开关', () => {
+    const { context } = createContext('utools', { detachedEdgeDocking: false });
 
+    expect(getDesktopSettings(context)).toEqual({ detachedEdgeDocking: false });
+  });
+
+  it('Browser 不导出窗口设置，也不访问 Store', () => {
+    const { resolveStore, context } = createContext('browser');
     expect(getDesktopSettings(context)).toEqual({});
     expect(resolveStore).not.toHaveBeenCalled();
   });
@@ -78,6 +83,20 @@ describe('desktopSettingsHelper', () => {
     expect(store.setExcludedApps).toHaveBeenCalledWith(sampleExcludedApps);
   });
 
+  it('uTools 从备份恢复贴边开关，但忽略 Electron 专属设置', () => {
+    const { store, context } = createContext('utools');
+
+    applyDesktopSettings(
+      { detachedEdgeDocking: false, globalTrigger: middleHold, hideOnBlur: true, excludedApps: sampleExcludedApps },
+      context
+    );
+
+    expect(store.setDetachedEdgeDocking).toHaveBeenCalledExactlyOnceWith(false);
+    expect(store.setGlobalTrigger).not.toHaveBeenCalled();
+    expect(store.setHideOnBlur).not.toHaveBeenCalled();
+    expect(store.setExcludedApps).not.toHaveBeenCalled();
+  });
+
   it('备份里没有的桌面设置不会被改动', () => {
     const { store, resolveStore, context } = createContext('electron');
 
@@ -93,14 +112,14 @@ describe('desktopSettingsHelper', () => {
   it.each<SettingPlatform>(['utools', 'browser'])('%s 形态下忽略备份里的桌面设置', platform => {
     const { store, resolveStore, context } = createContext(platform);
 
-    applyDesktopSettings(
-      { globalTrigger: middleHold, hideOnBlur: true, excludedApps: sampleExcludedApps },
-      context
-    );
+    const settings: AppSettings = { globalTrigger: middleHold, hideOnBlur: true, excludedApps: sampleExcludedApps };
+    if (platform === 'browser') settings.detachedEdgeDocking = false;
+    applyDesktopSettings(settings, context);
 
     expect(resolveStore).not.toHaveBeenCalled();
     expect(store.setGlobalTrigger).not.toHaveBeenCalled();
     expect(store.setHideOnBlur).not.toHaveBeenCalled();
+    expect(store.setDetachedEdgeDocking).not.toHaveBeenCalled();
     expect(store.setExcludedApps).not.toHaveBeenCalled();
   });
 });

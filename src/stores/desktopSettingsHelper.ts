@@ -33,55 +33,44 @@ const defaultContext = (): DesktopSettingsContext => ({
   resolveStore: useDesktopStore
 });
 
-/** 桌面专属设置是否参与备份，完全由设置定义里的适用平台决定 */
-const isAvailable = (platform: SettingPlatform): boolean =>
-  isSettingAvailableOn(GLOBAL_TRIGGER_SETTING, platform) &&
-  isSettingAvailableOn(HIDE_ON_BLUR_SETTING, platform) &&
-  isSettingAvailableOn(DETACHED_EDGE_DOCKING_SETTING, platform) &&
-  isSettingAvailableOn(EXCLUDED_APPS_SETTING, platform);
+const WINDOW_SETTING_BINDINGS = [
+  { definition: HIDE_ON_BLUR_SETTING, action: 'setHideOnBlur', read: store => store.hideOnBlur },
+  { definition: DETACHED_EDGE_DOCKING_SETTING, action: 'setDetachedEdgeDocking', read: store => store.detachedEdgeDocking },
+  { definition: EXCLUDED_APPS_SETTING, action: 'setExcludedApps', read: store => cloneExcludedApps(store.excludedApps) },
+  { definition: GLOBAL_TRIGGER_SETTING, action: 'setGlobalTrigger', read: store => cloneGlobalTrigger(store.globalTrigger) }
+] as const satisfies readonly {
+  definition: { key: keyof AppSettings; platforms?: readonly SettingPlatform[] };
+  action: Extract<keyof DesktopSettingsStore, `set${string}`>;
+  read(store: DesktopSettingsStore): AppSettings[keyof AppSettings];
+}[];
 
-/** 导出备份时附带的桌面专属设置；非桌面形态下返回空对象，不往备份里写这些项 */
+type WindowSettingKey = typeof WINDOW_SETTING_BINDINGS[number]['definition']['key'];
+
+export const isWindowSettingKey = (key: string): key is WindowSettingKey =>
+  WINDOW_SETTING_BINDINGS.some(({ definition }) => definition.key === key);
+
+/** 按每个设置的适用平台决定是否导出。 */
 export const getDesktopSettings = (
   context: DesktopSettingsContext = defaultContext()
-): Pick<AppSettings, 'globalTrigger' | 'hideOnBlur' | 'detachedEdgeDocking' | 'excludedApps'> => {
-  if (!isAvailable(context.platform)) return {};
+): Pick<AppSettings, WindowSettingKey> => {
+  const bindings = WINDOW_SETTING_BINDINGS.filter(({ definition }) => isSettingAvailableOn(definition, context.platform));
+  if (!bindings.length) return {};
   const store = context.resolveStore();
-  return {
-    globalTrigger: cloneGlobalTrigger(store.globalTrigger),
-    hideOnBlur: store.hideOnBlur,
-    detachedEdgeDocking: store.detachedEdgeDocking,
-    excludedApps: cloneExcludedApps(store.excludedApps)
-  };
+  return Object.fromEntries(bindings.map(({ definition, read }) => [definition.key, read(store)]));
 };
 
 /**
- * 恢复备份里的桌面专属设置；非桌面形态下直接忽略。
+ * 仅恢复当前平台支持且备份确实包含的窗口设置。
  * 取值是否合法由 desktopStore 按设置定义校验，不合法的值会被丢弃。
  */
 export const applyDesktopSettings = (
   settings: AppSettings,
   context: DesktopSettingsContext = defaultContext()
 ): void => {
-  if (!isAvailable(context.platform)) return;
-  if (
-    settings.globalTrigger === undefined &&
-    settings.hideOnBlur === undefined &&
-    settings.detachedEdgeDocking === undefined &&
-    settings.excludedApps === undefined
-  ) {
-    return;
-  }
+  const bindings = WINDOW_SETTING_BINDINGS.filter(({ definition }) =>
+    isSettingAvailableOn(definition, context.platform) && settings[definition.key] !== undefined
+  );
+  if (!bindings.length) return;
   const store = context.resolveStore();
-  if (settings.hideOnBlur !== undefined) {
-    void store.setHideOnBlur(settings.hideOnBlur);
-  }
-  if (settings.detachedEdgeDocking !== undefined) {
-    void store.setDetachedEdgeDocking(settings.detachedEdgeDocking);
-  }
-  if (settings.excludedApps !== undefined) {
-    void store.setExcludedApps(settings.excludedApps);
-  }
-  if (settings.globalTrigger !== undefined) {
-    void store.setGlobalTrigger(settings.globalTrigger);
-  }
+  for (const { definition, action } of bindings) void store[action](settings[definition.key]);
 };

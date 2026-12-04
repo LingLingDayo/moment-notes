@@ -58,7 +58,7 @@ export const DETACHED_EDGE_DOCKING_SETTING = {
   key: 'detachedEdgeDocking',
   storageKey: 'sticky_notes_detached_edge_docking',
   defaultValue: true,
-  platforms: DESKTOP_PLATFORMS,
+  platforms: ['electron', 'utools'],
   codec: booleanSettingCodec
 } satisfies SettingDefinition<'detachedEdgeDocking', boolean>;
 
