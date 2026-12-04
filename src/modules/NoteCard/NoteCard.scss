@@ -5,6 +5,9 @@
   --card-bg-dark: hsl(48, 40%, 18%, 0.75);
   --card-border-dark: hsl(48, 40%, 30%);
   --card-text-dark: hsl(48, 100%, 85%);
+  --card-tag-bg: var(--card-btn-hover-bg);
+  --card-tag-hover-bg: var(--card-border);
+  --card-tag-hover-color: var(--card-btn-hover-color);
 
   display: flex;
   flex-direction: column;
@@ -21,6 +24,12 @@
   @include glass-panel(var(--card-bg), var(--card-border));
   color: var(--card-text);
 
+  // 用固定颜色检测语法支持，既给旧宿主保留底色，也避免白色卡片上的标签过灰。
+  @supports (background-color: color-mix(in srgb, black 65%, transparent)) {
+    --card-tag-bg: color-mix(in srgb, var(--card-btn-hover-bg) 65%, transparent);
+    --card-tag-hover-bg: color-mix(in srgb, var(--card-border) 65%, transparent);
+  }
+
   &.enable-hover-anim {
     @include hover-lift(-4px, var(--shadow-md));
   }
@@ -31,6 +40,9 @@
     color: var(--card-text-dark);
     --card-btn-hover-bg: var(--card-btn-hover-bg-dark);
     --card-btn-hover-color: var(--card-btn-hover-color-dark);
+    --card-tag-bg: var(--card-btn-hover-bg-dark);
+    --card-tag-hover-bg: var(--card-border-dark);
+    --card-tag-hover-color: var(--card-btn-hover-color-dark);
   }
 
   &:hover {

@@ -219,8 +219,7 @@
   border-radius: 6px;
   font-size: 11px;
   font-weight: 500;
-  // 标签底色比按钮更浅，避免整块灰底压在白色卡片上显得发脏
-  background: color-mix(in srgb, var(--card-btn-hover-bg) 65%, transparent);
+  background-color: var(--card-tag-bg);
   border: 1px solid var(--card-border);
   color: inherit;
   cursor: pointer;
@@ -234,7 +233,6 @@
     transform $transition-fast;
 
   .dark-theme & {
-    background: var(--card-btn-hover-bg);
     border-color: var(--card-border-dark);
   }
 
@@ -252,12 +250,8 @@
   }
 
   &:hover {
-    background: color-mix(in srgb, var(--card-border) 65%, transparent);
-    color: var(--card-btn-hover-color);
-
-    .dark-theme & {
-      background: var(--card-border-dark);
-    }
+    background-color: var(--card-tag-hover-bg);
+    color: var(--card-tag-hover-color);
   }
 
   &:active {

@@ -18,7 +18,7 @@
   border-radius: 6px;
   font-size: 11px;
   font-weight: 500;
-  background: color-mix(in srgb, var(--card-btn-hover-bg) 65%, transparent);
+  background-color: var(--card-tag-bg);
   border: 1px solid var(--card-border);
   color: inherit;
   user-select: none;
@@ -32,7 +32,6 @@
     transform $transition-fast;
 
   .dark-theme & {
-    background: var(--card-btn-hover-bg);
     border-color: var(--card-border-dark);
   }
 
