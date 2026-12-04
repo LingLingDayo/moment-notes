@@ -23,9 +23,11 @@ const createContext = (platform: SettingPlatform, overrides: Partial<DesktopSett
   const store: DesktopSettingsStore = {
     globalTrigger: middleHold,
     hideOnBlur: true,
+    detachedEdgeDocking: true,
     excludedApps: sampleExcludedApps,
     setGlobalTrigger: vi.fn(),
     setHideOnBlur: vi.fn(),
+    setDetachedEdgeDocking: vi.fn(),
     setExcludedApps: vi.fn(),
     ...overrides
   };
@@ -42,6 +44,7 @@ describe('desktopSettingsHelper', () => {
     expect(exported).toEqual({
       globalTrigger: middleHold,
       hideOnBlur: true,
+      detachedEdgeDocking: true,
       excludedApps: sampleExcludedApps
     });
     expect(exported.globalTrigger).not.toBe(store.globalTrigger);
@@ -63,6 +66,7 @@ describe('desktopSettingsHelper', () => {
       {
         globalTrigger: DEFAULT_GLOBAL_TRIGGER,
         hideOnBlur: false,
+        detachedEdgeDocking: false,
         excludedApps: sampleExcludedApps
       },
       context
@@ -70,6 +74,7 @@ describe('desktopSettingsHelper', () => {
 
     expect(store.setGlobalTrigger).toHaveBeenCalledWith(DEFAULT_GLOBAL_TRIGGER);
     expect(store.setHideOnBlur).toHaveBeenCalledWith(false);
+    expect(store.setDetachedEdgeDocking).toHaveBeenCalledWith(false);
     expect(store.setExcludedApps).toHaveBeenCalledWith(sampleExcludedApps);
   });
 
@@ -111,6 +116,7 @@ describe('settingsHelper 与桌面设置的衔接', () => {
 
     expect(settings).not.toHaveProperty('globalTrigger');
     expect(settings).not.toHaveProperty('hideOnBlur');
+    expect(settings).not.toHaveProperty('detachedEdgeDocking');
     expect(settings).not.toHaveProperty('excludedApps');
   });
 

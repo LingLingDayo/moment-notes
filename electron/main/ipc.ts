@@ -95,6 +95,7 @@ export const registerIpc = ({
     }
     const settings = isRecord(raw) ? raw : {};
     mainWindow.setHideOnBlur(settings.hideOnBlur === true);
+    detachedDocking.setEnabled(settings.detachedEdgeDocking !== false);
 
     // 渲染进程传来的数据一律重新解析和校验，不信任界面侧的结果
     const trigger = parseGlobalTrigger(settings.globalTrigger);

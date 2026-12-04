@@ -4,7 +4,10 @@ import { useUiStore } from '@stores/uiStore';
 import { useNoteStore } from '@stores/noteStore';
 import { useShortcutStore } from '@stores/shortcutStore';
 import { useDesktopStore } from '@stores/desktopStore';
-import { HIDE_ON_BLUR_SETTING } from '../../domain/desktop/DesktopSettings';
+import {
+  DETACHED_EDGE_DOCKING_SETTING,
+  HIDE_ON_BLUR_SETTING
+} from '../../domain/desktop/DesktopSettings';
 
 export function useSettings() {
   const store = useStickyNotesStore();
@@ -26,6 +29,9 @@ export function useSettings() {
         if (key === HIDE_ON_BLUR_SETTING.key) {
           return desktopStore.hideOnBlur;
         }
+        if (key === DETACHED_EDGE_DOCKING_SETTING.key) {
+          return desktopStore.detachedEdgeDocking;
+        }
         if (key in uiStore) {
           return (uiStore as any)[key];
         }
@@ -42,6 +48,10 @@ export function useSettings() {
         }
         if (key === HIDE_ON_BLUR_SETTING.key) {
           void desktopStore.setHideOnBlur(val);
+          return;
+        }
+        if (key === DETACHED_EDGE_DOCKING_SETTING.key) {
+          void desktopStore.setDetachedEdgeDocking(val);
           return;
         }
         if (key === 'sortMode') {

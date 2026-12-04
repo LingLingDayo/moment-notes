@@ -65,6 +65,7 @@ import { registerIpc } from './ipc';
 
 const docking = {
   has: vi.fn(),
+  setEnabled: vi.fn(),
   setPinned: vi.fn(),
   setMaximized: vi.fn(),
   finishTransition: vi.fn()
@@ -192,5 +193,26 @@ describe('registerIpc 独立便签窗口控制', () => {
     expect(onHandlers.has(DESKTOP_CHANNELS.minimizeDetachedWindow)).toBe(false);
     expect(onHandlers.has(DESKTOP_CHANNELS.finishDetachedDockTransition)).toBe(false);
     expect(onHandlers.has(DESKTOP_CHANNELS.setTriggerPaused)).toBe(true);
+  });
+
+  it('主窗口 applySettings 时同步贴边吸附开关状态到 detachedDocking', async () => {
+    const applySettings = handleHandlers.get(DESKTOP_CHANNELS.applySettings);
+    expect(applySettings).toBeTypeOf('function');
+
+    await applySettings?.(mainEvent, {
+      globalTrigger: { enabled: false, modifiers: [], input: { device: 'keyboard', key: 'F9' }, gesture: 'press' },
+      hideOnBlur: true,
+      detachedEdgeDocking: false,
+      excludedApps: []
+    });
+    expect(docking.setEnabled).toHaveBeenLastCalledWith(false);
+
+    await applySettings?.(mainEvent, {
+      globalTrigger: { enabled: false, modifiers: [], input: { device: 'keyboard', key: 'F9' }, gesture: 'press' },
+      hideOnBlur: false,
+      detachedEdgeDocking: true,
+      excludedApps: []
+    });
+    expect(docking.setEnabled).toHaveBeenLastCalledWith(true);
   });
 });

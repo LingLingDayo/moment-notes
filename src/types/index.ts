@@ -87,6 +87,8 @@ export interface AppSettings {
   hideOnBlur?: boolean;
   /** 仅桌面应用（Electron）形态下导出和应用 */
   excludedApps?: ExcludedAppRule[];
+  /** 仅桌面应用（Electron）形态下导出和应用 */
+  detachedEdgeDocking?: boolean;
 }
 
 export interface BackupData {

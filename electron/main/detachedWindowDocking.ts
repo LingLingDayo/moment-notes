@@ -44,6 +44,7 @@ export class DetachedWindowDocking {
   private pollTimer?: ReturnType<typeof setInterval>;
   private observingDisplays = false;
   private lastTransitionId = 0;
+  private enabled = true;
 
   constructor(
     private readonly screen: DockScreen,
@@ -101,7 +102,7 @@ export class DetachedWindowDocking {
       },
       end: moved => {
         state.manipulating = false;
-        if ((moved || state.dock) && !this.isSuspended(state) && win.isVisible()) {
+        if (this.enabled && (moved || state.dock) && !this.isSuspended(state) && win.isVisible()) {
           this.alignDock(state, moved);
         }
         this.syncObservers();
@@ -132,6 +133,24 @@ export class DetachedWindowDocking {
       contents.off('did-start-navigation', onNavigation);
       contents.off('render-process-gone', onRendererChanged);
     };
+  }
+
+  setEnabled(enabled: boolean): void {
+    if (this.enabled === enabled) return;
+    this.enabled = enabled;
+    if (!enabled) {
+      for (const state of this.windows.values()) this.releaseDock(state, true);
+      this.syncObservers();
+      return;
+    }
+    if (!supportsDetachedWindowManipulation(this.platform)) return;
+    for (const state of this.windows.values()) {
+      if (!this.isSuspended(state) && state.win.isVisible()) {
+        this.alignDock(state, true);
+        this.updatePointer(state);
+      }
+    }
+    this.syncObservers();
   }
 
   has(win: BrowserWindow): boolean {
@@ -190,7 +209,7 @@ export class DetachedWindowDocking {
   }
 
   private shouldPoll(state: DockedWindow): boolean {
-    return !!state.dock && !state.userPinned && !this.isSuspended(state) &&
+    return this.enabled && !!state.dock && !state.userPinned && !this.isSuspended(state) &&
       (state.win.isVisible() || state.exposure === 'collapsed');
   }
 
@@ -289,7 +308,7 @@ export class DetachedWindowDocking {
 
   private animate(state: DockedWindow, exposure: 'collapsing' | 'expanding'): void {
     const { dock, win } = state;
-    if (!dock) return;
+    if (!dock || !this.enabled) return;
     this.clearTransition(state);
     const wasHidden = state.exposure === 'collapsed';
     state.exposure = exposure;

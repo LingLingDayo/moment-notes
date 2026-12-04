@@ -6,6 +6,7 @@ import {
   CTRL_DOUBLE_CLICK_NOTE_ACTION_SETTING
 } from '../../domain/noteInteractions/DoubleClickNoteActionRegistry';
 import {
+  DETACHED_EDGE_DOCKING_SETTING,
   EXCLUDED_APPS_SETTING,
   GLOBAL_TRIGGER_SETTING,
   HIDE_ON_BLUR_SETTING
@@ -447,6 +448,14 @@ export const SETTINGS_SCHEMA: SettingGroup[] = [
         desc: '切换到其他窗口或桌面时，自动收起便签窗口。',
         default: HIDE_ON_BLUR_SETTING.defaultValue,
         visible: availableOnCurrentPlatform(HIDE_ON_BLUR_SETTING)
+      },
+      {
+        key: DETACHED_EDGE_DOCKING_SETTING.key,
+        label: '独立便签贴边自动收起',
+        type: 'switch',
+        desc: '拖动独立悬浮便签靠近屏幕边缘时自动吸附，移开鼠标自动收起（固定置顶时不收起）。',
+        default: DETACHED_EDGE_DOCKING_SETTING.defaultValue,
+        visible: availableOnCurrentPlatform(DETACHED_EDGE_DOCKING_SETTING)
       }
     ]
   },

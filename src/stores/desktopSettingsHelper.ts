@@ -1,5 +1,6 @@
 import type { AppSettings } from '@type';
 import {
+  DETACHED_EDGE_DOCKING_SETTING,
   EXCLUDED_APPS_SETTING,
   GLOBAL_TRIGGER_SETTING,
   HIDE_ON_BLUR_SETTING
@@ -14,9 +15,11 @@ import { useDesktopStore } from './desktopStore';
 export interface DesktopSettingsStore {
   globalTrigger: GlobalTrigger;
   hideOnBlur: boolean;
+  detachedEdgeDocking: boolean;
   excludedApps: ExcludedAppRule[];
   setGlobalTrigger(value: unknown): unknown;
   setHideOnBlur(value: unknown): unknown;
+  setDetachedEdgeDocking(value: unknown): unknown;
   setExcludedApps(value: unknown): unknown;
 }
 
@@ -34,17 +37,19 @@ const defaultContext = (): DesktopSettingsContext => ({
 const isAvailable = (platform: SettingPlatform): boolean =>
   isSettingAvailableOn(GLOBAL_TRIGGER_SETTING, platform) &&
   isSettingAvailableOn(HIDE_ON_BLUR_SETTING, platform) &&
+  isSettingAvailableOn(DETACHED_EDGE_DOCKING_SETTING, platform) &&
   isSettingAvailableOn(EXCLUDED_APPS_SETTING, platform);
 
 /** 导出备份时附带的桌面专属设置；非桌面形态下返回空对象，不往备份里写这些项 */
 export const getDesktopSettings = (
   context: DesktopSettingsContext = defaultContext()
-): Pick<AppSettings, 'globalTrigger' | 'hideOnBlur' | 'excludedApps'> => {
+): Pick<AppSettings, 'globalTrigger' | 'hideOnBlur' | 'detachedEdgeDocking' | 'excludedApps'> => {
   if (!isAvailable(context.platform)) return {};
   const store = context.resolveStore();
   return {
     globalTrigger: cloneGlobalTrigger(store.globalTrigger),
     hideOnBlur: store.hideOnBlur,
+    detachedEdgeDocking: store.detachedEdgeDocking,
     excludedApps: cloneExcludedApps(store.excludedApps)
   };
 };
@@ -61,6 +66,7 @@ export const applyDesktopSettings = (
   if (
     settings.globalTrigger === undefined &&
     settings.hideOnBlur === undefined &&
+    settings.detachedEdgeDocking === undefined &&
     settings.excludedApps === undefined
   ) {
     return;
@@ -68,6 +74,9 @@ export const applyDesktopSettings = (
   const store = context.resolveStore();
   if (settings.hideOnBlur !== undefined) {
     void store.setHideOnBlur(settings.hideOnBlur);
+  }
+  if (settings.detachedEdgeDocking !== undefined) {
+    void store.setDetachedEdgeDocking(settings.detachedEdgeDocking);
   }
   if (settings.excludedApps !== undefined) {
     void store.setExcludedApps(settings.excludedApps);

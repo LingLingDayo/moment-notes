@@ -355,4 +355,24 @@ describe('DetachedWindowDocking', () => {
     expect(contents.eventNames()).toEqual([]);
     for (const event of DISPLAY_EVENTS) expect(screen.listenerCount(event)).toBe(0);
   });
+
+  it('disabling docking releases any hidden dock and ignores future drags until re-enabled', () => {
+    const { win, docking, collapse, drag, point, latestTransition } = createHarness();
+    collapse();
+    expect(win.visible).toBe(false);
+
+    docking.setEnabled(false);
+    expect(win.visible).toBe(true);
+    expect(win.showInactive).toHaveBeenCalledOnce();
+    expect(latestTransition()).toMatchObject({ edge: null, hidden: false });
+    expect(vi.getTimerCount()).toBe(0);
+
+    drag(EDGE_DOCK_THRESHOLD);
+    point(700, 260);
+    expect(vi.getTimerCount()).toBe(0);
+
+    docking.setEnabled(true);
+    point(700, 260);
+    expect(latestTransition()).toMatchObject({ edge: 'left', hidden: true });
+  });
 });

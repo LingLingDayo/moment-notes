@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import {
+  DETACHED_EDGE_DOCKING_SETTING,
   EXCLUDED_APPS_SETTING,
   GLOBAL_TRIGGER_SETTING,
   HIDE_ON_BLUR_SETTING,
@@ -27,6 +28,7 @@ import { storage } from '../utils/storage';
 export const useDesktopStore = defineStore('desktopStore', () => {
   const globalTrigger = ref<GlobalTrigger>(cloneGlobalTrigger(GLOBAL_TRIGGER_SETTING.defaultValue));
   const hideOnBlur = ref<boolean>(HIDE_ON_BLUR_SETTING.defaultValue);
+  const detachedEdgeDocking = ref<boolean>(DETACHED_EDGE_DOCKING_SETTING.defaultValue);
   const excludedApps = ref<ExcludedAppRule[]>(cloneExcludedApps(EXCLUDED_APPS_SETTING.defaultValue));
   /** 主进程最近一次注册快捷键的结果；尚未同步过时为 null */
   const registration = ref<TriggerRegistrationResult | null>(null);
@@ -45,7 +47,8 @@ export const useDesktopStore = defineStore('desktopStore', () => {
     const result = await desktopBridge.applyWindowSettings({
       globalTrigger: globalTrigger.value,
       hideOnBlur: hideOnBlur.value,
-      excludedApps: excludedApps.value
+      excludedApps: excludedApps.value,
+      detachedEdgeDocking: detachedEdgeDocking.value
     });
     if (token !== syncToken) return registration.value;
     registration.value = result;
@@ -66,6 +69,7 @@ export const useDesktopStore = defineStore('desktopStore', () => {
         : resolveDefaultTrigger()
     );
     hideOnBlur.value = settingRepository.get(HIDE_ON_BLUR_SETTING);
+    detachedEdgeDocking.value = settingRepository.get(DETACHED_EDGE_DOCKING_SETTING);
     excludedApps.value = cloneExcludedApps(settingRepository.get(EXCLUDED_APPS_SETTING));
     await syncToMainProcess();
   };
@@ -91,6 +95,14 @@ export const useDesktopStore = defineStore('desktopStore', () => {
     const enabled = decodeSettingValue(HIDE_ON_BLUR_SETTING, value);
     if (enabled === undefined) return;
     hideOnBlur.value = settingRepository.set(HIDE_ON_BLUR_SETTING, enabled);
+    await syncToMainProcess();
+  };
+
+  const setDetachedEdgeDocking = async (value: unknown): Promise<void> => {
+    if (!isActive()) return;
+    const enabled = decodeSettingValue(DETACHED_EDGE_DOCKING_SETTING, value);
+    if (enabled === undefined) return;
+    detachedEdgeDocking.value = settingRepository.set(DETACHED_EDGE_DOCKING_SETTING, enabled);
     await syncToMainProcess();
   };
 
@@ -138,6 +150,7 @@ export const useDesktopStore = defineStore('desktopStore', () => {
   return {
     globalTrigger,
     hideOnBlur,
+    detachedEdgeDocking,
     excludedApps,
     registration,
     isSyncing,
@@ -145,6 +158,7 @@ export const useDesktopStore = defineStore('desktopStore', () => {
     setGlobalTrigger,
     resetGlobalTrigger,
     setHideOnBlur,
+    setDetachedEdgeDocking,
     setExcludedApps,
     addExcludedApps,
     removeExcludedApp,

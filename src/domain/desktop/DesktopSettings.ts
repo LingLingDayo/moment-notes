@@ -54,11 +54,20 @@ export const EXCLUDED_APPS_SETTING = {
   }
 } satisfies SettingDefinition<'excludedApps', ExcludedAppRule[]>;
 
+export const DETACHED_EDGE_DOCKING_SETTING = {
+  key: 'detachedEdgeDocking',
+  storageKey: 'sticky_notes_detached_edge_docking',
+  defaultValue: true,
+  platforms: DESKTOP_PLATFORMS,
+  codec: booleanSettingCodec
+} satisfies SettingDefinition<'detachedEdgeDocking', boolean>;
+
 /** 渲染进程推送给主进程的窗口行为设置 */
 export interface DesktopWindowSettings {
   globalTrigger: GlobalTrigger;
   hideOnBlur: boolean;
   excludedApps: ExcludedAppRule[];
+  detachedEdgeDocking?: boolean;
 }
 
 /** 主进程注册触发器后的结果，用于在设置界面反馈是否真正生效 */
