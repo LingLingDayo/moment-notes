@@ -453,7 +453,7 @@ export const SETTINGS_SCHEMA: SettingGroup[] = [
         key: DETACHED_EDGE_DOCKING_SETTING.key,
         label: '独立便签贴边自动收起',
         type: 'switch',
-        desc: '拖动独立悬浮便签靠近屏幕边缘时自动吸附，移开鼠标自动收起（固定置顶时不收起）。',
+        desc: '拖动独立悬浮便签靠近屏幕边缘时自动吸附，移开鼠标自动收起。',
         default: DETACHED_EDGE_DOCKING_SETTING.defaultValue,
         visible: availableOnCurrentPlatform(DETACHED_EDGE_DOCKING_SETTING)
       }
