@@ -5,10 +5,11 @@ import { desktopBridge } from '../infrastructure/desktop/desktopBridge';
 
 const SLIDE_DURATION_MS = 165;
 const SLIDE_EASING = 'cubic-bezier(0.22, 0.61, 0.36, 1)';
-const EDGE_OFFSET: Record<DockEdge, string> = {
-  left: '-100% 0',
-  right: '100% 0',
-  top: '0 -100%'
+const EXPANDED_TRANSFORM = 'translate3d(0, 0, 0)';
+const EDGE_TRANSFORM: Record<DockEdge, string> = {
+  left: 'translate3d(-100%, 0, 0)',
+  right: 'translate3d(100%, 0, 0)',
+  top: 'translate3d(0, -100%, 0)'
 };
 
 export const useDetachedNoteDocking = (enabled: boolean): void => {
@@ -30,16 +31,21 @@ export const useDetachedNoteDocking = (enabled: boolean): void => {
     activeId = id;
     // 图片预览和全局提示挂载在 body，必须与便签一起移出视口。
     const body = document.body;
-    const from = getComputedStyle(body).translate;
-    stop();
-    body.style.opacity = '';
     if (!edge) {
-      body.style.translate = '';
+      stop();
+      body.style.transform = '';
+      body.style.opacity = '';
       return;
     }
 
-    const target = hidden ? EDGE_OFFSET[edge] : 'none';
-    body.style.translate = target;
+    const edgeTransform = EDGE_TRANSFORM[edge];
+    const defaultStart = hidden ? EXPANDED_TRANSFORM : edgeTransform;
+    // 仅动画中途折返时读取当前帧；完全隐藏后从当前吸附边重新入场。
+    const from = animation && body.style.opacity !== '0' ? getComputedStyle(body).transform : defaultStart;
+    stop();
+    const target = hidden ? edgeTransform : EXPANDED_TRANSFORM;
+    body.style.transform = target;
+    body.style.opacity = '';
     const finish = () => {
       if (activeId !== id) return;
       animation = undefined;
@@ -56,9 +62,10 @@ export const useDetachedNoteDocking = (enabled: boolean): void => {
       finish();
       return;
     }
-    animation = body.animate([{ translate: from }, { translate: target }], {
+    animation = body.animate([{ transform: from }, { transform: target }], {
       duration: SLIDE_DURATION_MS,
-      easing: SLIDE_EASING
+      easing: SLIDE_EASING,
+      fill: 'backwards'
     });
     void animation.finished.then(finish, () => undefined);
   };
@@ -67,7 +74,7 @@ export const useDetachedNoteDocking = (enabled: boolean): void => {
   onUnmounted(() => {
     unsubscribe?.();
     stop();
-    document.body.style.translate = '';
+    document.body.style.transform = '';
     document.body.style.opacity = '';
   });
 };
