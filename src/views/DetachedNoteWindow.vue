@@ -25,10 +25,12 @@ import {
   type WindowBounds
 } from '../infrastructure/windows/detachedNoteWindow';
 import type { Note } from '@type';
+import { useDetachedNoteDocking } from './useDetachedNoteDocking';
 
 const store = useStickyNotesStore();
 const noteId = getDetachedNoteId();
 const platform = getRuntimePlatform();
+useDetachedNoteDocking(platform === 'electron');
 const capabilities = getPlatformCapabilities(platform);
 const isReady = ref(false);
 const isAlwaysOnTop = ref(false);
@@ -132,7 +134,9 @@ const toggleMaximize = () => {
     workArea: resolveRendererWorkAreaBounds(),
     restoreBounds: rendererRestoreBounds.value
   });
+  if (platform === 'electron' && plan.maximized) desktopBridge.setDetachedWindowMaximized(true);
   applyRendererWindowBounds(plan.nextBounds);
+  if (platform === 'electron' && !plan.maximized) desktopBridge.setDetachedWindowMaximized(false);
   rendererRestoreBounds.value = plan.nextRestoreBounds;
   isMaximized.value = plan.maximized;
 };

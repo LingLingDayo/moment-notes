@@ -1,5 +1,6 @@
 import path from 'node:path';
-import { app, globalShortcut, Menu, type Tray } from 'electron';
+import { app, globalShortcut, Menu, screen, type Tray } from 'electron';
+import { DetachedWindowDocking } from './detachedWindowDocking';
 import { ForegroundAppService } from './foreground/ForegroundAppService';
 import { TriggerExclusionController } from './foreground/TriggerExclusionController';
 import { registerIpc } from './ipc';
@@ -56,7 +57,13 @@ exclusionController = new TriggerExclusionController({
 let tray: Tray | null = null;
 
 const bootstrap = async () => {
-  installWindowOpenPolicy({ iconPath, preloadPath, devUrl, rendererDir });
+  await app.whenReady();
+  const detachedDocking = new DetachedWindowDocking(screen);
+  installWindowOpenPolicy({
+    iconPath, preloadPath, devUrl, rendererDir,
+    onDetachedWindow: win => detachedDocking.track(win)
+  });
+  const unregisterDetachedIpc = registerIpc({ mainWindow, triggers, foregroundApps, exclusionController, detachedDocking });
   if (isDev) {
     installDevInspect();
   }
@@ -69,6 +76,8 @@ const bootstrap = async () => {
   app.on('will-quit', () => {
     // 全局钩子与前台监听子进程不停掉的话进程无法正常退出
     windowActivator.dispose();
+    unregisterDetachedIpc();
+    detachedDocking.dispose();
     exclusionController.dispose();
     foregroundApps.dispose();
     triggers.dispose();
@@ -76,8 +85,6 @@ const bootstrap = async () => {
     tray?.destroy();
     tray = null;
   });
-
-  await app.whenReady();
 
   // 正式版不需要默认菜单（及其刷新、开发者工具等快捷键）；macOS 的复制粘贴依赖菜单，构建精简菜单
   if (!isDev) {
@@ -120,7 +127,6 @@ const bootstrap = async () => {
     }
   }
 
-  registerIpc({ mainWindow, triggers, foregroundApps, exclusionController });
   mainWindow.create();
   tray = createTray({
     iconPath,

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DESKTOP_CHANNELS } from '../shared/channels';
+import type { DetachedWindowDocking } from './detachedWindowDocking';
 import type { ForegroundAppService } from './foreground/ForegroundAppService';
 import type { TriggerExclusionController } from './foreground/TriggerExclusionController';
 import type { MainWindowController } from './mainWindow';
@@ -15,16 +16,15 @@ const {
 } = vi.hoisted(() => {
   const onMap = new Map<string, (...args: unknown[]) => void>();
   const handleMap = new Map<string, (...args: unknown[]) => unknown>();
-  const mainWebContents = { id: 'main-web-contents' };
-  const detachedWebContents = { id: 'detached-web-contents' };
+  const mainWebContents = { mainFrame: {} };
+  const detachedWebContents = { mainFrame: {} };
   const detachedWindow = {
     destroyed: false,
     isDestroyed() {
       return this.destroyed;
     },
     setMinimizable: vi.fn(),
-    minimize: vi.fn(),
-    setAlwaysOnTop: vi.fn()
+    minimize: vi.fn()
   };
 
   return {
@@ -52,6 +52,9 @@ vi.mock('electron', () => ({
     on: vi.fn((channel: string, handler: (...args: unknown[]) => void) => {
       onHandlers.set(channel, handler);
     }),
+    off: vi.fn((channel: string, handler: (...args: unknown[]) => void) => {
+      if (onHandlers.get(channel) === handler) onHandlers.delete(channel);
+    }),
     handle: vi.fn((channel: string, handler: (...args: unknown[]) => unknown) => {
       handleHandlers.set(channel, handler);
     })
@@ -59,6 +62,16 @@ vi.mock('electron', () => ({
 }));
 
 import { registerIpc } from './ipc';
+
+const docking = {
+  has: vi.fn(),
+  setPinned: vi.fn(),
+  setMaximized: vi.fn(),
+  finishTransition: vi.fn()
+};
+
+const detachedEvent = { sender: mockDetachedWebContents, senderFrame: mockDetachedWebContents.mainFrame };
+const mainEvent = { sender: mockMainWebContents, senderFrame: mockMainWebContents.mainFrame };
 
 const createDeps = () => ({
   mainWindow: {
@@ -80,10 +93,13 @@ const createDeps = () => ({
   } as unknown as ForegroundAppService,
   exclusionController: {
     update: vi.fn()
-  } as unknown as TriggerExclusionController
+  } as unknown as TriggerExclusionController,
+  detachedDocking: docking as unknown as DetachedWindowDocking
 });
 
 describe('registerIpc 独立便签窗口控制', () => {
+  let unregisterDetachedIpc: () => void;
+
   beforeEach(() => {
     onHandlers.clear();
     handleHandlers.clear();
@@ -91,21 +107,22 @@ describe('registerIpc 独立便签窗口控制', () => {
     mockDetachedWindow.destroyed = false;
     mockDetachedWindow.setMinimizable.mockReset();
     mockDetachedWindow.minimize.mockReset();
-    mockDetachedWindow.setAlwaysOnTop.mockReset();
+    vi.clearAllMocks();
+    docking.has.mockImplementation(win => win === mockDetachedWindow);
 
     fromWebContentsMock.mockImplementation((sender: unknown) => {
       if (sender === mockDetachedWebContents) return mockDetachedWindow;
       return null;
     });
 
-    registerIpc(createDeps());
+    unregisterDetachedIpc = registerIpc(createDeps());
   });
 
   it('独立窗口发送 minimizeDetachedWindow 时应启用可最小化并调用 minimize', () => {
     const handler = onHandlers.get(DESKTOP_CHANNELS.minimizeDetachedWindow);
     expect(handler).toBeTypeOf('function');
 
-    handler?.({ sender: mockDetachedWebContents });
+    handler?.(detachedEvent);
 
     expect(mockDetachedWindow.setMinimizable).toHaveBeenCalledWith(true);
     expect(mockDetachedWindow.minimize).toHaveBeenCalledTimes(1);
@@ -114,10 +131,10 @@ describe('registerIpc 独立便签窗口控制', () => {
   it('主窗口或已销毁/不存在的窗口发送 minimizeDetachedWindow 时应安全忽略', () => {
     const handler = onHandlers.get(DESKTOP_CHANNELS.minimizeDetachedWindow);
 
-    handler?.({ sender: mockMainWebContents });
+    handler?.(mainEvent);
     handler?.({ sender: { id: 'unknown-web-contents' } });
     mockDetachedWindow.destroyed = true;
-    handler?.({ sender: mockDetachedWebContents });
+    handler?.(detachedEvent);
 
     expect(mockDetachedWindow.setMinimizable).not.toHaveBeenCalled();
     expect(mockDetachedWindow.minimize).not.toHaveBeenCalled();
@@ -127,25 +144,53 @@ describe('registerIpc 独立便签窗口控制', () => {
     const handler = onHandlers.get(DESKTOP_CHANNELS.setDetachedWindowAlwaysOnTop);
     expect(handler).toBeTypeOf('function');
 
-    handler?.({ sender: mockDetachedWebContents }, true);
-    handler?.({ sender: mockDetachedWebContents }, false);
-    handler?.({ sender: mockDetachedWebContents }, 'true');
-    handler?.({ sender: mockDetachedWebContents }, 1);
+    handler?.(detachedEvent, true);
+    handler?.(detachedEvent, false);
+    handler?.(detachedEvent, 'true');
+    handler?.(detachedEvent, 1);
 
-    expect(mockDetachedWindow.setAlwaysOnTop).toHaveBeenNthCalledWith(1, true);
-    expect(mockDetachedWindow.setAlwaysOnTop).toHaveBeenNthCalledWith(2, false);
-    expect(mockDetachedWindow.setAlwaysOnTop).toHaveBeenNthCalledWith(3, false);
-    expect(mockDetachedWindow.setAlwaysOnTop).toHaveBeenNthCalledWith(4, false);
+    expect(docking.setPinned).toHaveBeenCalledTimes(2);
+    expect(docking.setPinned).toHaveBeenNthCalledWith(1, mockDetachedWindow, true);
+    expect(docking.setPinned).toHaveBeenNthCalledWith(2, mockDetachedWindow, false);
   });
 
   it('主窗口或已销毁/不存在的窗口发送 setDetachedWindowAlwaysOnTop 时应安全忽略', () => {
     const handler = onHandlers.get(DESKTOP_CHANNELS.setDetachedWindowAlwaysOnTop);
 
-    handler?.({ sender: mockMainWebContents }, true);
+    handler?.(mainEvent, true);
     handler?.({ sender: { id: 'unknown-web-contents' } }, true);
     mockDetachedWindow.destroyed = true;
-    handler?.({ sender: mockDetachedWebContents }, true);
+    handler?.(detachedEvent, true);
 
-    expect(mockDetachedWindow.setAlwaysOnTop).not.toHaveBeenCalled();
+    expect(docking.setPinned).not.toHaveBeenCalled();
+  });
+
+  it('最大化与动画回执仅接收受管窗口顶层页面发来的合法参数', () => {
+    const maximize = onHandlers.get(DESKTOP_CHANNELS.setDetachedWindowMaximized);
+    const finish = onHandlers.get(DESKTOP_CHANNELS.finishDetachedDockTransition);
+    const wrongFrame = { ...detachedEvent, senderFrame: {} };
+
+    maximize?.(detachedEvent, true);
+    maximize?.(detachedEvent, 'true');
+    maximize?.(wrongFrame, false);
+    finish?.(detachedEvent, 42);
+    for (const malformed of [0, -1, 1.5, Infinity, '42', null]) finish?.(detachedEvent, malformed);
+    finish?.(mainEvent, 43);
+    finish?.(wrongFrame, 44);
+    finish?.({ ...detachedEvent, senderFrame: null }, 45);
+    docking.has.mockReturnValue(false);
+    finish?.(detachedEvent, 46);
+
+    expect(docking.setMaximized).toHaveBeenCalledExactlyOnceWith(mockDetachedWindow, true);
+    expect(docking.finishTransition).toHaveBeenCalledExactlyOnceWith(mockDetachedWindow, 42);
+  });
+
+  it('退出时移除所有独立便签窗口监听', () => {
+    unregisterDetachedIpc();
+    expect(onHandlers.has(DESKTOP_CHANNELS.setDetachedWindowAlwaysOnTop)).toBe(false);
+    expect(onHandlers.has(DESKTOP_CHANNELS.setDetachedWindowMaximized)).toBe(false);
+    expect(onHandlers.has(DESKTOP_CHANNELS.minimizeDetachedWindow)).toBe(false);
+    expect(onHandlers.has(DESKTOP_CHANNELS.finishDetachedDockTransition)).toBe(false);
+    expect(onHandlers.has(DESKTOP_CHANNELS.setTriggerPaused)).toBe(true);
   });
 });

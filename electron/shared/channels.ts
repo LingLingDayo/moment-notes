@@ -23,5 +23,8 @@ export const DESKTOP_CHANNELS = {
   /** send：将当前独立便签窗口最小化到任务栏/程序坞 */
   minimizeDetachedWindow: 'desktop:detached-window-minimize',
   /** send：设置当前独立便签窗口是否始终置顶 */
-  setDetachedWindowAlwaysOnTop: 'desktop:detached-window-always-on-top'
+  setDetachedWindowAlwaysOnTop: 'desktop:detached-window-always-on-top',
+  setDetachedWindowMaximized: 'desktop:detached-window-maximized',
+  detachedDockTransition: 'desktop:detached-dock-transition',
+  finishDetachedDockTransition: 'desktop:detached-dock-transition-finished'
 } as const;

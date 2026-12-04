@@ -1,6 +1,7 @@
 import { assertUnreachablePlatform, getOsPlatform, getRuntimePlatform } from '../platform/platform';
+import { DETACHED_NOTE_VIEW, readDetachedNoteId } from '../../domain/window/detachedNoteRoute';
 
-export const DETACHED_NOTE_VIEW = 'detached-note';
+export { DETACHED_NOTE_VIEW } from '../../domain/window/detachedNoteRoute';
 export const DETACHED_NOTE_REFRESH_CHANNEL = 'moment-notes:detached-note-refresh';
 export const DETACHED_NOTE_MAXIMIZE_CHANGE_CHANNEL = 'moment-notes:detached-note-maximize-changed';
 // 仅在剥掉 DWM 系统边框之后发送，渲染层据此才开始入场动画
@@ -163,13 +164,7 @@ const forgetDetachedNoteWindow = (noteId: string) => {
   restoreBoundsMap.delete(noteId);
 };
 
-export const getDetachedNoteId = (search = window.location.search): string | null => {
-  const params = new URLSearchParams(search);
-  if (params.get('view') !== DETACHED_NOTE_VIEW) return null;
-
-  const noteId = params.get('noteId')?.trim();
-  return noteId || null;
-};
+export const getDetachedNoteId = (search = window.location.search): string | null => readDetachedNoteId(search);
 
 export const isDetachedNoteWindow = (search = window.location.search): boolean => {
   return getDetachedNoteId(search) !== null;

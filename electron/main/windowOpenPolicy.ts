@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { app, shell, type BrowserWindowConstructorOptions } from 'electron';
+import { app, shell, type BrowserWindow, type BrowserWindowConstructorOptions } from 'electron';
+import { readDetachedNoteId } from '../../src/domain/window/detachedNoteRoute';
 
 export interface WindowOpenPolicyOptions {
   iconPath: string;
@@ -9,6 +10,7 @@ export interface WindowOpenPolicyOptions {
   devUrl?: string;
   /** 打包后界面文件所在目录 */
   rendererDir: string;
+  onDetachedWindow: (win: BrowserWindow) => void;
 }
 
 const isHttpUrl = (url: string): boolean => /^https?:\/\//i.test(url);
@@ -75,6 +77,10 @@ export const installWindowOpenPolicy = (options: WindowOpenPolicyOptions): void 
       }
       if (isHttpUrl(url)) void shell.openExternal(url);
       return { action: 'deny' };
+    });
+
+    contents.on('did-create-window', (win, { url }) => {
+      if (isAppUrl(url) && readDetachedNoteId(new URL(url).search)) options.onDetachedWindow(win);
     });
 
     contents.on('will-navigate', (event, url) => {

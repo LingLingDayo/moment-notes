@@ -4,7 +4,7 @@ import type {
   PickAppFilesResult,
   RunningAppInfo
 } from '../../domain/desktop/ExcludedApp';
-import type { DesktopApi, SaveBinaryFileOptions, SaveTextFileOptions, SaveTextFileResult } from './DesktopApi';
+import type { DesktopApi, DetachedDockTransition, SaveBinaryFileOptions, SaveTextFileOptions, SaveTextFileResult } from './DesktopApi';
 
 const getApi = (): DesktopApi | undefined => (typeof window === 'undefined' ? undefined : window.desktop);
 
@@ -118,5 +118,17 @@ export const desktopBridge = {
 
   setDetachedWindowAlwaysOnTop(alwaysOnTop: boolean): void {
     getApi()?.setDetachedWindowAlwaysOnTop(alwaysOnTop);
+  },
+
+  setDetachedWindowMaximized(maximized: boolean): void {
+    getApi()?.setDetachedWindowMaximized(maximized);
+  },
+
+  onDetachedDockTransition(listener: (transition: DetachedDockTransition) => void): () => void {
+    return getApi()?.onDetachedDockTransition(listener) ?? (() => undefined);
+  },
+
+  finishDetachedDockTransition(id: number): void {
+    getApi()?.finishDetachedDockTransition(id);
   }
 };

@@ -1,4 +1,5 @@
 import type { DesktopWindowSettings, TriggerRegistrationResult } from '../../domain/desktop/DesktopSettings';
+import type { DockEdge } from '../../domain/window/edgeDocking';
 import type {
   CaptureNextAppResult,
   PickAppFilesResult,
@@ -26,6 +27,12 @@ export interface SaveBinaryFileOptions {
 }
 
 export type SaveTextFileResult = 'success' | 'canceled' | 'failed';
+
+export interface DetachedDockTransition {
+  id: number;
+  edge: DockEdge | null;
+  hidden: boolean;
+}
 
 /**
  * Electron preload 通过 contextBridge 暴露给渲染进程的接口（window.desktop）。
@@ -61,4 +68,7 @@ export interface DesktopApi {
   minimizeDetachedWindow(): void;
   /** 设置当前独立便签窗口是否始终置顶 */
   setDetachedWindowAlwaysOnTop(alwaysOnTop: boolean): void;
+  setDetachedWindowMaximized(maximized: boolean): void;
+  onDetachedDockTransition(listener: (transition: DetachedDockTransition) => void): () => void;
+  finishDetachedDockTransition(id: number): void;
 }

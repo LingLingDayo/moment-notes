@@ -1,5 +1,5 @@
-import { contextBridge, ipcRenderer } from 'electron';
-import type { DesktopApi } from '../../src/infrastructure/desktop/DesktopApi';
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
+import type { DesktopApi, DetachedDockTransition } from '../../src/infrastructure/desktop/DesktopApi';
 import { DESKTOP_CHANNELS } from '../shared/channels';
 
 const electronProcess = process as typeof process & { getSystemVersion?: () => string };
@@ -24,7 +24,15 @@ const api: DesktopApi = {
   getAppIcons: executablePaths => ipcRenderer.invoke(DESKTOP_CHANNELS.getAppIcons, executablePaths),
   minimizeDetachedWindow: () => ipcRenderer.send(DESKTOP_CHANNELS.minimizeDetachedWindow),
   setDetachedWindowAlwaysOnTop: alwaysOnTop =>
-    ipcRenderer.send(DESKTOP_CHANNELS.setDetachedWindowAlwaysOnTop, alwaysOnTop)
+    ipcRenderer.send(DESKTOP_CHANNELS.setDetachedWindowAlwaysOnTop, alwaysOnTop),
+  setDetachedWindowMaximized: maximized =>
+    ipcRenderer.send(DESKTOP_CHANNELS.setDetachedWindowMaximized, maximized),
+  onDetachedDockTransition: listener => {
+    const handler = (_event: IpcRendererEvent, transition: DetachedDockTransition) => listener(transition);
+    ipcRenderer.on(DESKTOP_CHANNELS.detachedDockTransition, handler);
+    return () => { ipcRenderer.removeListener(DESKTOP_CHANNELS.detachedDockTransition, handler); };
+  },
+  finishDetachedDockTransition: id => ipcRenderer.send(DESKTOP_CHANNELS.finishDetachedDockTransition, id)
 };
 
 contextBridge.exposeInMainWorld('desktop', api);
