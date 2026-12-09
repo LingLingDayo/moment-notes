@@ -22,6 +22,8 @@
 | **类型检查 (单次执行)** | `npm run typecheck` 或 `npx vue-tsc --noEmit` | 静态检查 | 执行 Vue 3 + TypeScript 纯静态类型校验（覆盖 `src`、`utools`、`electron`），不输出中间构建文件。 |
 | **构建脚本类型检查** | `npx tsc -p tsconfig.node.json --noEmit` | 静态检查 | 校验 `vite.config.ts` 与 `scripts/` 下的构建脚本（如 `scripts/vitePluginElectron.ts`），这部分不在 `vue-tsc` 的检查范围内。 |
 | **GitHub Pages 部署** | `npm run deploy` | 自动化部署 | 先执行 `npm run build:web` 打包 Web 产物，然后将 `dist/` 目录初始化为临时仓库并强制推送到当前远程仓库的 `gh-pages` 分支。 |
+| **提取发布日志** | `npm run changelog:extract` | 发布辅助 | 从 `CHANGELOG.md` 提取指定或最新正式版本日志到 `RELEASE_NOTES.md`，支持传入 `[changelogPath] [outputPath] [tag]`（详见 [release.md](release.md)）。 |
+| **创建发版 Tag** | `npm run release:tag` | 发布辅助 | 校验工作区、Tag 与 `CHANGELOG.md` 一致性，按需同步 `package.json` / `package-lock.json` 版本号并打 Tag（支持 `--dry-run`、`--push`、`--force`）。 |
 
 ---
 
