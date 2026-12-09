@@ -44,17 +44,17 @@ fix: 修复问题描述
 
 ```bash
 # 1. 发版前演练检查（校验 CHANGELOG、Git 状态与版本号，不产生实际改动）
-npm run release:tag v1.7.0 -- --dry-run
+node scripts/release-tag.js v1.7.0 --dry-run
 
 # 2. 为当前 package.json 版本创建本地 Tag
 npm run release:tag
 
 # 3. 升级版本号（自动同步 package.json / package-lock.json 并提交），打 Tag 后推送触发 CI
-npm run release:tag v1.7.0 -- --push
+node scripts/release-tag.js v1.7.0 --push
 ```
 
 > [!NOTE]
-> `npm run release:tag` 支持 `--dry-run`（演练）、`--push`（自动推送当前分支与 Tag 至 `origin`）和 `--force`（跳过工作区脏状态或 CHANGELOG 缺失检查）。
+> `release-tag.js` 支持 `--dry-run`（演练）、`--push`（自动推送当前分支与 Tag 至 `origin`）和 `--force`（跳过工作区脏状态或 CHANGELOG 缺失检查）。在 Windows PowerShell 中若通过 `npm run release:tag` 传入 `--dry-run` / `--push` 等参数，请使用 `npm run release:tag --% v1.7.0 --dry-run` 或直接执行 `node scripts/release-tag.js`，避免 PowerShell 吞掉 `--` 导致标志未透传给脚本。
 
 #### 方式二：手动 Git 打 Tag
 
