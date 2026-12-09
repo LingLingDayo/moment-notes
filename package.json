@@ -20,6 +20,8 @@
     "test": "node scripts/run-vitest.mjs",
     "lint": "eslint src electron --fix",
     "lint:nocache": "eslint src electron --fix --no-cache",
+    "changelog:extract": "node scripts/extract-changelog.js",
+    "release:tag": "node scripts/release-tag.js",
     "deploy": "node scripts/deploy.js",
     "prepare": "husky"
   },

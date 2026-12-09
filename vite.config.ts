@@ -46,6 +46,6 @@ export default defineConfig(({ mode }) => ({
   test: {
     globals: true,
     environment: 'node',
-    include: ['src/**/*.{test,spec}.ts', 'electron/**/*.{test,spec}.ts']
+    include: ['src/**/*.{test,spec}.ts', 'electron/**/*.{test,spec}.ts', 'scripts/**/*.{test,spec}.ts']
   }
 }))

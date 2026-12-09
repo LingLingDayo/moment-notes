@@ -29,5 +29,7 @@ release
 docs/superpowers
 .utools
 release_notes.md
+RELEASE_NOTES.md
+dist-release
 .VSCodeCounter
 *.tsbuildinfo
