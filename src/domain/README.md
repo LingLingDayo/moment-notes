@@ -7,6 +7,9 @@
 - `notes/`、`pipeline/`、`search/`：便签分类初筛、关键词索引检索、多维排序纯函数与过滤管道。
 - `category/`：系统内置分类（`all` / `recent` / `trash`）判定、新建便签目标分类推导与分类有效性回退。
 - `assets/`：`asset://` 协议编解码、Markdown 资产 ID 提取与孤儿附件清理领域服务。
+- `markdown/`：Markdown 标题层级与大纲目录解析（`markdownOutline.ts`）。
+- `platform/`：运行形态枚举与跨端能力矩阵（`RuntimePlatform.ts`）。
+- `window/`：独立便签窗口路由协议与多屏边缘吸附/收展状态机（`detachedNoteRoute.ts`、`edgeDocking.ts`、`dockExposure.ts`）。
 - `desktop/`、`shortcuts/`、`noteInteractions/`、`commands/`、`events/`：桌面触发器状态机、快捷键管线、双击动作注册表、全局命令注册表与领域事件总线。
 
 ## 核心约束

@@ -3,7 +3,7 @@
 本目录按功能领域组织业务界面模块；通用开发约束（行数红线、Store 职责、宿主隔离、Tooltip 等）见 [`AGENTS.md`](../../AGENTS.md)，此处仅记录目录划分与模块内约定。
 
 ## 目录职责
-- `NoteGrid.vue`：便签网格容器与列表布局渲染。
+- `NoteGrid.vue`：便签动态行高虚拟网格容器与列表布局渲染。
 - `NoteCard/`：便签卡片主体（`NoteCard*.vue`）、Markdown 渲染与大纲（`MarkdownRenderer.vue`、`MarkdownOutline*.vue`）、交互辅助（双击选词、划词自动复制）及内联浮层（`*Popover.vue`）。
 - `ActionBar/`：顶部工具栏、搜索区（`SearchSection.vue`）、排序浮层（`SortPopover.vue`）与列数切换（`GridColumnsPopover.vue`）。
 - `CategorySidebar/`：左侧分类树、分类项菜单与新增分类入口。
