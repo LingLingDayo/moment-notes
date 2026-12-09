@@ -1,46 +1,204 @@
-name: Publish GitHub Release
+name: Release
 
 on:
   push:
     tags:
-      - '*'
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: '手动指定的发布版本 Tag (例如 v1.7.0)'
+        required: false
+        default: ''
 
+# 赋予工作流创建草稿 Release 和读取仓库内容的权限
 permissions:
   contents: write
 
-env:
-  ZIP_NAME: ""
-
 jobs:
-  release:
-    runs-on: ubuntu-latest
+  build-and-release:
+    name: Build Electron & uTools Artifacts & Draft Release
+    runs-on: windows-latest
+
     steps:
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
-      - name: Set up Node.js
+      - name: Verify Release Tag & Version
+        id: verify_version
+        shell: pwsh
+        run: |
+          $targetTag = "${{ github.event.inputs.tag_name }}".Trim()
+          if ([string]::IsNullOrWhiteSpace($targetTag)) {
+            $targetTag = "${{ github.ref_name }}".Trim()
+          }
+
+          if ($targetTag -notmatch '^v\d+\.\d+\.\d+([-.+][0-9A-Za-z.-]+)?$') {
+            Write-Error "无效的发布 Tag: '$targetTag'（应为类似 v1.7.0 的语义化版本标签）"
+            exit 1
+          }
+
+          $appVersion = $targetTag -replace '^v', ''
+          $pkgVersion = (Get-Content "package.json" -Raw | ConvertFrom-Json).version
+
+          if ([string]::IsNullOrWhiteSpace($pkgVersion) -or $pkgVersion -ne $appVersion) {
+            Write-Host "::error::package.json 版本号 ('$pkgVersion') 与目标发布版本 '$appVersion' 不一致"
+            exit 1
+          }
+
+          $isPrerelease = if ($targetTag -match '-(alpha|beta|rc)') { 'true' } else { 'false' }
+
+          Write-Host "版本一致性校验通过: tag=$targetTag, version=$appVersion, prerelease=$isPrerelease"
+          "tag=$targetTag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "version=$appVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "prerelease=$isPrerelease" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
           node-version: 24
+          cache: 'npm'
 
-      - name: Extract Release Notes from CHANGELOG
-        run: node scripts/extract-changelog.js
-
-      - name: Create Source Code Archive
-        run: |
-          # 清理 tag 中的斜杠，防止因目录不存在导致打包失败（例如 release/v0.2.0）
-          CLEANED_TAG=$(echo "${{ github.ref_name }}" | sed 's/\//-/g')
-          ZIP_NAME="moment-notes-${CLEANED_TAG}.zip"
-          git archive --format=zip --output="$ZIP_NAME" HEAD
-          echo "ZIP_NAME=$ZIP_NAME" >> $GITHUB_ENV
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+      - name: Cache Electron & Builder Binaries
+        uses: actions/cache@v4
         with:
-          body_path: release_notes.md
-          files: |
-            ${{ env.ZIP_NAME }}
+          path: |
+            ~/AppData/Local/electron/Cache
+            ~/AppData/Local/electron-builder/Cache
+          key: electron-cache-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            electron-cache-${{ runner.os }}-
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run Typecheck
+        shell: pwsh
+        run: |
+          npm run typecheck
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npx tsc -p tsconfig.node.json --noEmit
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run Lint
+        run: npx eslint src electron --no-cache
+
+      - name: Run Unit Tests
+        run: npm test
+
+      - name: Extract Changelog for Release
+        id: extract_changelog
+        shell: pwsh
+        run: |
+          $targetTag = "${{ steps.verify_version.outputs.tag }}"
+          Write-Host "Extracting changelog for tag: $targetTag"
+          node scripts/extract-changelog.js CHANGELOG.md RELEASE_NOTES.md $targetTag
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build Electron Application (Windows)
+        shell: pwsh
+        env:
+          CI: true
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+        run: |
+          npm run build:electron
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npx electron-builder --win --publish never
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build uTools Plugin Bundle
+        run: npm run build:utools
+
+      - name: Prepare Release Artifacts
+        shell: pwsh
+        run: |
+          $appVersion = "${{ steps.verify_version.outputs.version }}"
+          if (Test-Path "dist-release") {
+            Remove-Item -Path "dist-release" -Recurse -Force
+          }
+          New-Item -ItemType Directory -Force -Path "dist-release" | Out-Null
+
+          # 1. 收集 Electron Windows 安装包与便携版
+          $electronArtifacts = @(
+            "release/moment-notes-$appVersion-setup.exe",
+            "release/moment-notes-$appVersion-portable.exe"
+          )
+
+          foreach ($artifactPath in $electronArtifacts) {
+            if (-not (Test-Path $artifactPath)) {
+              Write-Host "::error::未找到 Electron 构建产物: $artifactPath"
+              exit 1
+            }
+            $fileName = Split-Path -Path $artifactPath -Leaf
+            Copy-Item -Path $artifactPath -Destination "dist-release/$fileName"
+            Write-Host "Collected Electron Artifact: $fileName"
+          }
+
+          # 2. 校验 uTools 生产产物完整性并打包为 ZIP
+          $utoolsRequiredFiles = @(
+            "dist/index.html",
+            "dist/plugin.json",
+            "dist/logo.png",
+            "dist/preload/services.js",
+            "dist/preload/package.json"
+          )
+          foreach ($reqFile in $utoolsRequiredFiles) {
+            if (-not (Test-Path $reqFile)) {
+              Write-Host "::error::uTools 生产产物缺失关键文件: $reqFile"
+              exit 1
+            }
+          }
+
+          $utoolsZipName = "moment-notes-utools-$appVersion.zip"
+          $utoolsZipAbsPath = Join-Path (Resolve-Path "dist-release").Path $utoolsZipName
+          $tarExe = Join-Path $env:SystemRoot "System32\tar.exe"
+
+          Push-Location "dist"
+          try {
+            & $tarExe -a -cf $utoolsZipAbsPath *
+            if ($LASTEXITCODE -ne 0) {
+              throw "打包 uTools ZIP 失败，退出码: $LASTEXITCODE"
+            }
+          } finally {
+            Pop-Location
+          }
+
+          if (-not (Test-Path $utoolsZipAbsPath)) {
+            Write-Host "::error::未生成 uTools 插件压缩包: $utoolsZipAbsPath"
+            exit 1
+          }
+          Write-Host "Collected uTools Bundle: $utoolsZipName"
+
+          # 3. 生成 UTF-8 无 BOM、LF 换行的 SHA256 校验和清单
+          $checksumLines = Get-ChildItem -Path "dist-release" -File |
+            Where-Object { $_.Name -ne "checksums-sha256.txt" } |
+            Sort-Object Name |
+            ForEach-Object {
+              $hash = (Get-FileHash -Path $_.FullName -Algorithm SHA256).Hash.ToLower()
+              "$hash  $($_.Name)"
+            }
+          $checksumContent = ($checksumLines -join "`n") + "`n"
+          $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+          [System.IO.File]::WriteAllText(
+            (Join-Path (Resolve-Path "dist-release").Path "checksums-sha256.txt"),
+            $checksumContent,
+            $utf8NoBom
+          )
+
+          Write-Host "`n=== Release Artifacts Summary ==="
+          Get-ChildItem -Path "dist-release" | Format-Table Name, Length
+
+      - name: Create Draft GitHub Release
+        uses: softprops/action-gh-release@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ steps.verify_version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: '拾光便签 ${{ steps.verify_version.outputs.tag }}'
+          body_path: RELEASE_NOTES.md
+          draft: true
+          prerelease: ${{ steps.verify_version.outputs.prerelease == 'true' }}
+          files: dist-release/*
