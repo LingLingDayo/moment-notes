@@ -197,7 +197,7 @@ jobs:
         with:
           tag_name: ${{ steps.verify_version.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          name: '拾光便签 ${{ steps.verify_version.outputs.tag }}'
+          name: '${{ steps.verify_version.outputs.tag }}'
           body_path: RELEASE_NOTES.md
           draft: true
           prerelease: ${{ steps.verify_version.outputs.prerelease == 'true' }}
