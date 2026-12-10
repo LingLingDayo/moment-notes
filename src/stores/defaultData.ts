@@ -1,4 +1,18 @@
 import { Category, Note } from '@type';
+import { assertUnreachablePlatform, RuntimePlatform } from '../domain/platform/RuntimePlatform';
+import { getRuntimePlatform } from '../infrastructure/platform/platform';
+
+function getWelcomeLead(platform: RuntimePlatform): string {
+  switch (platform) {
+    case 'utools':
+      return '嗨喽！这是一个基于 uTools 平台开发的便签插件。在这里你可以分类整理你的日常工作备忘、常用快捷回复和奇思妙想！！';
+    case 'electron':
+    case 'browser':
+      return '嗨喽！这是一个高颜值、高效率的便签工具。在这里你可以分类整理你的日常工作备忘、常用快捷回复与奇思妙想！';
+    default:
+      return assertUnreachablePlatform(platform);
+  }
+}
 
 export const getDefaultCategories = (): Category[] => [
   { id: '1', name: '常用模版', createdAt: Date.now() },
@@ -6,14 +20,14 @@ export const getDefaultCategories = (): Category[] => [
   { id: '3', name: '灵感想法', createdAt: Date.now() - 2000 }
 ];
 
-export const getDefaultNotes = (): Note[] => [
+export const getDefaultNotes = (platform: RuntimePlatform = getRuntimePlatform()): Note[] => [
   {
     id: 'n1',
     categoryId: 'uncategorized',
     title: '✨ 欢迎使用拾光便签',
     content:
-      `嗨喽！这是一个同时支持 uTools 插件与独立桌面应用的质感便签工具。在这里你可以分类整理日常备忘、常用快捷回复与奇思妙想！
-随时记录每一个灵感瞬间，用丰富的配色与流畅交互让记事变得轻松又优雅～赶快试试双击卡片（默认复制并粘贴到光标处），或按住 Ctrl 双击全屏查看吧！`,
+      `${getWelcomeLead(platform)}
+随时记录每一个灵感瞬间，用丰富的配色与流畅交互让随时记事变得轻松又优雅～赶快试试双击卡片快速复制粘贴，或按住 Ctrl 双击全屏查看吧！`,
     color: 'yellow',
     isPinned: false,
     createdAt: Date.now(),
@@ -25,10 +39,10 @@ export const getDefaultNotes = (): Note[] => [
     categoryId: '1',
     title: '🌈 核心特色功能',
     content:
-      `1. 双形态与全局唤起：支持 uTools 插件（超级面板一键捕获文本）与独立桌面应用（系统托盘、自定义键鼠全局唤起及应用屏蔽名单）。
-2. 双击动作与划词复制：双击默认复制并粘贴到光标处，Ctrl + 双击默认全屏查看（可在设置页定制）；浏览时划词即可自动复制。
-3. 悬浮独立便签：支持分离为置顶悬浮窗，靠近屏幕边缘自动吸附收展，并与主窗口实时双向同步。
-4. 多级分类与智能检索：支持无限子分类、分类独立视图偏好、多关键词检索与组内置顶拖拽排序。`,
+      `1. 双击动作与划词复制：双击卡片即可自动复制并粘贴到当前输入位置，按住 Ctrl 双击全屏查看；浏览时选中文字也能自动复制。
+2. 悬浮独立便签：可以将任意便签变成置顶悬浮小窗，拖到屏幕边缘会自动吸附收起，鼠标移上去再展开。
+3. 多级分类与快速搜索：支持多层子分类、每个分类单独设置排列方式，还能用多个关键词快速搜出想要的便签。
+4. 随时随地记录：支持设置键盘或鼠标一键呼出便签，也能屏蔽指定软件避免误触；在 uTools 里还支持超级面板划词保存。`,
     color: 'blue',
     isPinned: false,
     createdAt: Date.now() - 1000,
@@ -41,10 +55,10 @@ export const getDefaultNotes = (): Note[] => [
     title: '🎯 快捷操作指南',
     content:
       `支持丰富的个性化与高效管理操作：
-1. 点击便签左上角按钮可分离为独立窗口、全屏查看编辑（支持无边框铺满模式）或分组内置顶。
-2. 编辑模式下左下角可直接切换分类、卡片配色（含纯净白与随机配色）及纯文本 / Markdown 格式，标签支持拖拽调序。
-3. 顶部操作栏支持切换浅色/深色主题、调整列数与排序，「自定义排序」下支持拖拽重排卡片。
-4. 支持按分类树选择性导入导出 JSON 备份（完整包含图片附件与系统偏好设置）。`,
+1. 点击便签左上角按钮，可以将它打开为独立悬浮窗、全屏查看编辑，或固定在分组最前面。
+2. 编辑时左下角可以直接切换分类、卡片颜色和 Markdown 格式，标签也支持拖动调整顺序。
+3. 顶部工具栏可以切换浅色或深色外观、调整每行展示数量与排序，自定义排序下支持直接拖动卡片。
+4. 支持按分类勾选导出和导入备份文件，图片和偏好设置也会一并保存。`,
     color: 'green',
     isPinned: false,
     createdAt: Date.now() - 2000,
@@ -56,12 +70,12 @@ export const getDefaultNotes = (): Note[] => [
     categoryId: '2',
     title: '⌨️ 快捷键指南',
     content:
-      `以下应用内快捷键均可在设置页自由修改（macOS 下 Ctrl 对应 ⌘）：
-1. 保存编辑：编辑内容或标签时，按【Ctrl + Enter】直接保存并退出。
-2. 取消编辑：编辑标题、内容或标签时，按【Esc】取消修改并退出。
-3. 快速搜索：按【Ctrl + F】自动聚焦顶部搜索框，输入关键字即时过滤。
-4. 极速新建：按【Ctrl + Alt + N】在当前分类下快速创建空白便签。
-5. 更多快捷操作：编辑标签时按【Enter】添加、【Backspace】删除上一标签；按住【Ctrl + 双击】卡片可执行第二套快捷动作；桌面端还可在设置页自定义全局唤起键鼠组合。`,
+      `以下快捷键都可以在设置里自由修改，Mac 上请把 Ctrl 换成 ⌘：
+1. 保存编辑：编辑时按【Ctrl + Enter】直接保存并退出。
+2. 取消编辑：编辑时按【Esc】放弃修改并退出。
+3. 快速搜索：按【Ctrl + F】直接跳到搜索框，输入关键词就能筛选。
+4. 极速新建：按【Ctrl + Alt + N】在当前分类下快速新建一张便签。
+5. 其他常用操作：编辑标签时按【Enter】即可添加；按住【Ctrl + 双击】卡片默认全屏查看便签。`,
     color: 'purple',
     isPinned: false,
     createdAt: Date.now() - 3000,
@@ -74,14 +88,14 @@ export const getDefaultNotes = (): Note[] => [
     title: '📝 Markdown 与图文演示',
     type: 'markdown',
     content:
-      `拾光便签支持原生的 **Markdown** 渲染、大纲目录与本地图片上传！
+      `拾光便签支持 **Markdown** 图文排版、目录导航与本地图片粘贴！
 
 ### 常用功能示例：
-- **列表与任务**：支持 \`- [x]\` 任务复选框
-- **大纲目录导航**：解析标题层级，支持侧边栏/浮层目录点击跳转
+- **列表与待办**：支持 \`- [x]\` 待办勾选框
+- **目录导航**：自动识别多级标题生成目录，点一下就能跳到对应位置
 - **引用块**：
-  > 支持浅色/深色主题自适应引用样式。
-- **本地图片与大图预览**：支持直接**粘贴或拖拽**上传本地图片（可随备份导出）；点击图片即可唤起查看器（支持缩放、旋转、多图切换与下载）！
+  > 自适应浅色和深色主题，重点内容一目了然。
+- **图片粘贴与大图查看**：支持直接**粘贴或拖入**本地图片，点击图片就能全屏放大、旋转、切换多图和保存！
 
 ![拾光便签](https://fastly.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f38f.png)`,
     color: 'pink',
