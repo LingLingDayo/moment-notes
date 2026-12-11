@@ -6,6 +6,7 @@ import {
   dialog,
   ipcMain,
   type IpcMainEvent,
+  type IpcMainInvokeEvent,
   type SaveDialogOptions,
   type SaveDialogSyncOptions,
   type WebContents
@@ -22,6 +23,7 @@ import { DESKTOP_CHANNELS } from '../shared/channels';
 import type { DetachedWindowDocking } from './detachedWindowDocking';
 import type { ForegroundAppService } from './foreground/ForegroundAppService';
 import type { TriggerExclusionController } from './foreground/TriggerExclusionController';
+import type { CursorPasteService } from './cursorPaste/CursorPasteService';
 import type { MainWindowController } from './mainWindow';
 import type { TriggerService } from './trigger/TriggerService';
 
@@ -31,6 +33,7 @@ export interface IpcDependencies {
   foregroundApps: ForegroundAppService;
   exclusionController: TriggerExclusionController;
   detachedDocking: DetachedWindowDocking;
+  cursorPaste: CursorPasteService;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -66,7 +69,8 @@ export const registerIpc = ({
   triggers,
   foregroundApps,
   exclusionController,
-  detachedDocking
+  detachedDocking,
+  cursorPaste
 }: IpcDependencies): (() => void) => {
   /** 窗口行为只接受主窗口的指令，独立便签窗口不参与 */
   const isFromMainWindow = (sender: WebContents): boolean =>
@@ -80,7 +84,7 @@ export const registerIpc = ({
     return win;
   };
 
-  const isFromWindowFrame = (event: IpcMainEvent): boolean =>
+  const isFromWindowFrame = (event: IpcMainEvent | IpcMainInvokeEvent): boolean =>
     event.senderFrame !== null && event.senderFrame === event.sender.mainFrame;
 
   const detachedListeners: Array<[string, (event: IpcMainEvent, raw: unknown) => void]> = [];
@@ -138,6 +142,15 @@ export const registerIpc = ({
     if (!isFromMainWindow(event.sender) || !Array.isArray(rawPaths)) return {};
     const paths = rawPaths.filter((item): item is string => typeof item === 'string');
     return foregroundApps.getAppIcons(paths);
+  });
+
+  ipcMain.handle(DESKTOP_CHANNELS.pasteTextAtCursor, async (event, raw: unknown) => {
+    if (typeof raw !== 'string' || !isFromWindowFrame(event)) return false;
+    const source = isFromMainWindow(event.sender)
+      ? mainWindow.getWindow()
+      : getDetachedWindow(event.sender);
+    if (!source) return false;
+    return cursorPaste.paste(raw, source);
   });
 
   ipcMain.on(DESKTOP_CHANNELS.setTriggerPaused, (event, paused: unknown) => {

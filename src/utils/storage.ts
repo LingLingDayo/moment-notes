@@ -99,8 +99,9 @@ export const storage = {
 
 /**
  * 粘贴文本到鼠标光标处
- * - uTools 环境下自动隐藏插件窗口并模拟粘贴
- * - Electron 桌面端与浏览器环境下写入剪贴板并提示
+ * - uTools：隐藏插件窗口并模拟粘贴
+ * - Electron：交给主进程写入剪贴板、切回上一个应用并模拟粘贴
+ * - 浏览器，或桌面端模拟粘贴失败：只写入剪贴板
  */
 export const pasteTextToCursor = async (text: string): Promise<boolean> => {
   const platform = getRuntimePlatform();
@@ -126,8 +127,13 @@ export const pasteTextToCursor = async (text: string): Promise<boolean> => {
       }
       break;
     case 'electron':
+      try {
+        if (await desktopBridge.pasteTextAtCursor(text)) return true;
+      } catch (e) {
+        console.error('Electron paste text failed:', e);
+      }
+      break;
     case 'browser':
-      // 桌面端与浏览器端统一降级为仅写入剪贴板
       break;
     default:
       assertUnreachablePlatform(platform);

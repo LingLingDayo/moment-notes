@@ -64,6 +64,11 @@ export interface DesktopApi {
   cancelCaptureForegroundApp(): void;
   /** 按可执行文件路径批量读取应用图标（Data URL） */
   getAppIcons(executablePaths: string[]): Promise<Record<string, string>>;
+  /**
+   * 把文本写入系统剪贴板，并粘贴到双击前正在使用的外部应用光标处。
+   * 返回 true 表示已经模拟粘贴并隐藏了发起窗口；false 表示只保证尝试过写入剪贴板。
+   */
+  pasteTextAtCursor(text: string): Promise<boolean>;
   /** 将当前独立便签窗口最小化到任务栏/程序坞 */
   minimizeDetachedWindow(): void;
   /** 设置当前独立便签窗口是否始终置顶 */

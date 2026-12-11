@@ -22,6 +22,7 @@ const api: DesktopApi = {
   captureNextForegroundApp: () => ipcRenderer.invoke(DESKTOP_CHANNELS.captureNextForegroundApp),
   cancelCaptureForegroundApp: () => ipcRenderer.send(DESKTOP_CHANNELS.cancelCaptureForegroundApp),
   getAppIcons: executablePaths => ipcRenderer.invoke(DESKTOP_CHANNELS.getAppIcons, executablePaths),
+  pasteTextAtCursor: text => ipcRenderer.invoke(DESKTOP_CHANNELS.pasteTextAtCursor, text),
   minimizeDetachedWindow: () => ipcRenderer.send(DESKTOP_CHANNELS.minimizeDetachedWindow),
   setDetachedWindowAlwaysOnTop: alwaysOnTop =>
     ipcRenderer.send(DESKTOP_CHANNELS.setDetachedWindowAlwaysOnTop, alwaysOnTop),

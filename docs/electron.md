@@ -31,4 +31,5 @@
 - **独立便签贴边吸附与收展**：通过 `detachedWindowDocking.ts` 与 `detachedWindowManipulation.ts` 复用 `src/domain/window` 规则，实现多屏自由边（左/右/上）吸附、移开自动收起、悬停展开、置顶联动以及最大化/最小化切换，并受 `detachedEdgeDocking` 设置开关控制。
 - **失焦隐藏**：打开系统文件对话框等会让窗口短暂失焦的操作之前，必须先调用 `suspendAutoHideUntilFocus`，否则窗口会在对话框弹出时被自动收起。
 - **唤起聚焦穿透**：通过全局触发器唤起主窗口时，若受 Windows 前台焦点锁定未同步聚焦，主进程会经由常驻原生激活器（`winWindowActivator.ts`）先尝试无侵入跨线程夺焦，必要时短暂静默全局钩子后兜底激活，并同步聚焦渲染视图。
+- **双击粘贴到光标**：Electron 下双击「复制并粘贴」由 `cursorPaste/` 完成。主进程先把文本写入系统剪贴板，再切回双击前的外部前台窗口并发送 Ctrl/Command+V，成功后隐藏发起窗口。注入按键期间会短暂放开全局唤起热键，避免快捷键把自己的粘贴吃掉。macOS 需要辅助功能权限；模拟失败时退回为仅复制。
 - **跨平台与开发期调试**：托盘、菜单与窗口激活逻辑兼顾 Windows 与 macOS；正式版配置精简菜单（macOS 保留标准编辑/隐藏菜单项），开发环境通过 `devInspect.ts` 支持右键检查元素与 `F12` 开关 DevTools。

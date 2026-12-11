@@ -3,7 +3,7 @@
 本目录承载独立桌面应用形态下的主进程、沙箱预加载脚本及 IPC 通信常量，负责窗口生命周期、系统托盘、全局触发器、前台应用监听与原生文件读写。
 
 ## 目录职责
-- `main/`：主进程入口（`index.ts` 单实例锁、数据目录隔离、托盘与菜单编排）、主窗口控制器（`mainWindow.ts` 显隐与失焦自动隐藏）、独立便签贴边吸附与原生拖动检测（`detachedWindowDocking.ts`、`detachedWindowManipulation.ts`）、IPC 处理与校验（`ipc.ts`）、系统托盘（`tray.ts`）、窗口打开与导航白名单（`windowOpenPolicy.ts`）、Windows 唤起夺焦激活器（`winWindowActivator.ts`）及开发期调试增强（`devInspect.ts`）。
+- `main/`：主进程入口（`index.ts` 单实例锁、数据目录隔离、托盘与菜单编排）、主窗口控制器（`mainWindow.ts` 显隐与失焦自动隐藏）、独立便签贴边吸附与原生拖动检测（`detachedWindowDocking.ts`、`detachedWindowManipulation.ts`）、IPC 处理与校验（`ipc.ts`）、系统托盘（`tray.ts`）、窗口打开与导航白名单（`windowOpenPolicy.ts`）、Windows 唤起夺焦激活器（`winWindowActivator.ts`）、双击粘贴到外部光标（`cursorPaste/`）及开发期调试增强（`devInspect.ts`）。
 - `main/trigger/`：全局触发器调度（`TriggerService.ts`）、系统快捷键后端（`acceleratorBackend.ts`）、`uiohook-napi` 全局钩子后端（`hookBackend.ts`）、键位映射与防重入守卫。
 - `main/foreground/`：跨平台（Windows / macOS）前台应用监听、运行中应用枚举、图标读取、切窗口捕获（`ForegroundAppService.ts`）与屏蔽应用联动控制（`TriggerExclusionController.ts`）。
 - `preload/`：沙箱预加载脚本（`index.ts`），通过 `contextBridge` 仅向 `window.desktop` 暴露最小能力集。

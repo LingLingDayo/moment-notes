@@ -112,6 +112,17 @@ export const desktopBridge = {
     }
   },
 
+  async pasteTextAtCursor(text: string): Promise<boolean> {
+    const api = getApi();
+    if (!api) return false;
+    try {
+      return await api.pasteTextAtCursor(text);
+    } catch (error) {
+      console.error('粘贴到光标处失败:', error);
+      return false;
+    }
+  },
+
   minimizeDetachedWindow(): void {
     getApi()?.minimizeDetachedWindow();
   },

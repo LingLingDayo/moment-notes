@@ -97,4 +97,22 @@ describe('TriggerService 多原因暂停管理', () => {
     expect(mockHookBackend.setPaused).toHaveBeenLastCalledWith(false);
     service.dispose();
   });
+
+  it('suppressTriggersBriefly 会暂停当前后端，到期后才恢复，且不覆盖其他暂停原因', async () => {
+    const service = new TriggerService(vi.fn());
+    await service.apply(ACCELERATOR_TRIGGER);
+
+    service.suppressTriggersBriefly(500);
+    expect(mockAcceleratorBackend.setPaused).toHaveBeenLastCalledWith(true);
+    vi.advanceTimersByTime(500);
+    expect(mockAcceleratorBackend.setPaused).toHaveBeenLastCalledWith(false);
+
+    service.setPauseReason('excluded-app', true);
+    service.suppressTriggersBriefly(100);
+    vi.advanceTimersByTime(100);
+    expect(mockAcceleratorBackend.setPaused).toHaveBeenLastCalledWith(true);
+    service.setPauseReason('excluded-app', false);
+    expect(mockAcceleratorBackend.setPaused).toHaveBeenLastCalledWith(false);
+    service.dispose();
+  });
 });

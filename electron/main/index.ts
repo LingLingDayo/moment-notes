@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { app, globalShortcut, Menu, screen, type Tray } from 'electron';
+import { CursorPasteService } from './cursorPaste/CursorPasteService';
 import { DetachedWindowDocking } from './detachedWindowDocking';
 import { ForegroundAppService } from './foreground/ForegroundAppService';
 import { TriggerExclusionController } from './foreground/TriggerExclusionController';
@@ -47,6 +48,11 @@ mainWindow = new MainWindowController({
   indexHtmlPath: path.join(rendererDir, 'index.html'),
   windowActivator
 });
+const cursorPaste = new CursorPasteService({
+  onBeforeInject: () => triggers.suppressTriggersBriefly(500),
+  isMainWindow: win => mainWindow.getWindow() === win,
+  hideMainWindow: () => mainWindow.hide()
+});
 exclusionController = new TriggerExclusionController({
   foregroundApps,
   triggers,
@@ -63,7 +69,14 @@ const bootstrap = async () => {
     iconPath, preloadPath, devUrl, rendererDir,
     onDetachedWindow: win => detachedDocking.track(win)
   });
-  const unregisterDetachedIpc = registerIpc({ mainWindow, triggers, foregroundApps, exclusionController, detachedDocking });
+  const unregisterDetachedIpc = registerIpc({
+    mainWindow,
+    triggers,
+    foregroundApps,
+    exclusionController,
+    detachedDocking,
+    cursorPaste
+  });
   if (isDev) {
     installDevInspect();
   }
@@ -76,6 +89,7 @@ const bootstrap = async () => {
   app.on('will-quit', () => {
     // 全局钩子与前台监听子进程不停掉的话进程无法正常退出
     windowActivator.dispose();
+    cursorPaste.dispose();
     unregisterDetachedIpc();
     detachedDocking.dispose();
     exclusionController.dispose();
@@ -85,6 +99,8 @@ const bootstrap = async () => {
     tray?.destroy();
     tray = null;
   });
+  // 窗口显示前就开始跟踪外部前台窗口，双击时才能回到刚才的光标
+  cursorPaste.warmup();
 
   // 正式版不需要默认菜单（及其刷新、开发者工具等快捷键）；macOS 的复制粘贴依赖菜单，构建精简菜单
   if (!isDev) {

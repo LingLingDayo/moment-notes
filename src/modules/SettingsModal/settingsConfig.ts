@@ -407,7 +407,7 @@ export const SETTINGS_SCHEMA: SettingGroup[] = [
             key: DOUBLE_CLICK_NOTE_ACTION_SETTING.key,
             label: '双击便签',
             type: 'select',
-            desc: '设置双击便签卡片时触发的操作。',
+            desc: '设置双击便签卡片时触发的操作。选择“复制内容并粘贴到光标处”时，桌面版会隐藏当前窗口，并把内容粘贴到上一个应用的光标处。',
             default: DOUBLE_CLICK_NOTE_ACTION_SETTING.defaultValue,
             controlWidth: '240px',
             options: noteDoubleClickActionOptions

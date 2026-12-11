@@ -9,7 +9,7 @@ import type { TriggerBackendInstance, TriggerHandler } from './types';
 
 const toErrorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-export type TriggerPauseReason = 'recording' | 'excluded-app';
+export type TriggerPauseReason = 'recording' | 'excluded-app' | 'paste-inject';
 
 /**
  * 全局触发器的注册与切换。
@@ -20,6 +20,7 @@ export class TriggerService {
   private readonly pauseReasons = new Set<TriggerPauseReason>();
   private hookSuppressed = false;
   private hookSuppressTimer: ReturnType<typeof setTimeout> | null = null;
+  private pasteInjectTimer: ReturnType<typeof setTimeout> | null = null;
   private lastAppliedPaused: boolean | null = null;
   /** 串行执行，避免连续修改设置时新旧注册互相抢占同一组按键 */
   private queue: Promise<unknown> = Promise.resolve();
@@ -46,6 +47,12 @@ export class TriggerService {
     if (this.hookSuppressTimer === null) return;
     clearTimeout(this.hookSuppressTimer);
     this.hookSuppressTimer = null;
+  }
+
+  private clearPasteInjectTimer(): void {
+    if (this.pasteInjectTimer === null) return;
+    clearTimeout(this.pasteInjectTimer);
+    this.pasteInjectTimer = null;
   }
 
   apply(trigger: GlobalTrigger): Promise<TriggerRegistrationResult> {
@@ -86,8 +93,23 @@ export class TriggerService {
     }, durationMs);
   }
 
+  /**
+   * 短暂暂停当前触发器（系统快捷键与全局钩子都会放开按键）。
+   * 用于把 Ctrl/Command+V 注入到其他应用时，避免被自己的唤起热键拦截。
+   */
+  suppressTriggersBriefly(durationMs: number): void {
+    if (durationMs <= 0) return;
+    this.setPauseReason('paste-inject', true);
+    this.clearPasteInjectTimer();
+    this.pasteInjectTimer = setTimeout(() => {
+      this.pasteInjectTimer = null;
+      this.setPauseReason('paste-inject', false);
+    }, durationMs);
+  }
+
   dispose(): void {
     this.clearHookSuppressTimer();
+    this.clearPasteInjectTimer();
     this.hookSuppressed = false;
     this.lastAppliedPaused = null;
     this.backend?.dispose();

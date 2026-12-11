@@ -6,6 +6,13 @@
 
 ---
 
+## [Unreleased]
+
+✨ Features
+feat: Electron 桌面版双击便签可自动粘贴到上一个应用的光标处
+
+---
+
 ## [1.7.0] - 2026-12-07
 
 ✨ Features

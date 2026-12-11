@@ -20,6 +20,8 @@ export const DESKTOP_CHANNELS = {
   cancelCaptureForegroundApp: 'desktop:cancel-capture-foreground-app',
   /** invoke：批量读取可执行文件图标 */
   getAppIcons: 'desktop:get-app-icons',
+  /** invoke：把文本写入剪贴板并粘贴到上一个外部应用的光标处 */
+  pasteTextAtCursor: 'desktop:paste-text-at-cursor',
   /** send：将当前独立便签窗口最小化到任务栏/程序坞 */
   minimizeDetachedWindow: 'desktop:detached-window-minimize',
   /** send：设置当前独立便签窗口是否始终置顶 */

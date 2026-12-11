@@ -3,6 +3,7 @@ import { DESKTOP_CHANNELS } from '../shared/channels';
 import type { DetachedWindowDocking } from './detachedWindowDocking';
 import type { ForegroundAppService } from './foreground/ForegroundAppService';
 import type { TriggerExclusionController } from './foreground/TriggerExclusionController';
+import type { CursorPasteService } from './cursorPaste/CursorPasteService';
 import type { MainWindowController } from './mainWindow';
 import type { TriggerService } from './trigger/TriggerService';
 
@@ -63,6 +64,8 @@ vi.mock('electron', () => ({
 
 import { registerIpc } from './ipc';
 
+const pasteMock = vi.fn(async () => true);
+
 const docking = {
   has: vi.fn(),
   setEnabled: vi.fn(),
@@ -95,7 +98,8 @@ const createDeps = () => ({
   exclusionController: {
     update: vi.fn()
   } as unknown as TriggerExclusionController,
-  detachedDocking: docking as unknown as DetachedWindowDocking
+  detachedDocking: docking as unknown as DetachedWindowDocking,
+  cursorPaste: { paste: pasteMock } as unknown as CursorPasteService
 });
 
 describe('registerIpc 独立便签窗口控制', () => {
@@ -109,6 +113,7 @@ describe('registerIpc 独立便签窗口控制', () => {
     mockDetachedWindow.setMinimizable.mockReset();
     mockDetachedWindow.minimize.mockReset();
     vi.clearAllMocks();
+    pasteMock.mockResolvedValue(true);
     docking.has.mockImplementation(win => win === mockDetachedWindow);
 
     fromWebContentsMock.mockImplementation((sender: unknown) => {
@@ -214,5 +219,29 @@ describe('registerIpc 独立便签窗口控制', () => {
       excludedApps: []
     });
     expect(docking.setEnabled).toHaveBeenLastCalledWith(true);
+  });
+
+  it('主窗口与独立便签窗口可以请求把文本粘贴到外部光标', async () => {
+    const handler = handleHandlers.get(DESKTOP_CHANNELS.pasteTextAtCursor);
+    const mainWindow = createDeps().mainWindow.getWindow();
+
+    await expect(handler?.(mainEvent, '主窗口便签')).resolves.toBe(true);
+    await expect(handler?.(detachedEvent, '独立便签')).resolves.toBe(true);
+
+    expect(pasteMock).toHaveBeenNthCalledWith(1, '主窗口便签', mainWindow);
+    expect(pasteMock).toHaveBeenNthCalledWith(2, '独立便签', mockDetachedWindow);
+  });
+
+  it('非法来源或非法文本不能触发光标粘贴', async () => {
+    const handler = handleHandlers.get(DESKTOP_CHANNELS.pasteTextAtCursor);
+    const wrongFrame = { ...mainEvent, senderFrame: {} };
+
+    await expect(handler?.(mainEvent, 1)).resolves.toBe(false);
+    await expect(handler?.(wrongFrame, '文本')).resolves.toBe(false);
+    await expect(handler?.({ sender: { mainFrame: {} }, senderFrame: null }, '文本')).resolves.toBe(false);
+    docking.has.mockReturnValue(false);
+    await expect(handler?.(detachedEvent, '文本')).resolves.toBe(false);
+
+    expect(pasteMock).not.toHaveBeenCalled();
   });
 });

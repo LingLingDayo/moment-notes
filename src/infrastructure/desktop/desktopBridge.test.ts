@@ -6,6 +6,7 @@ describe('desktopBridge 独立便签窗口控制', () => {
   const originalWindow = (globalThis as { window?: unknown }).window;
 
   afterEach(() => {
+    vi.restoreAllMocks();
     if (originalWindow === undefined) {
       delete (globalThis as { window?: unknown }).window;
     } else {
@@ -41,5 +42,21 @@ describe('desktopBridge 独立便签窗口控制', () => {
     expect(minimizeDetachedWindow).toHaveBeenCalledTimes(1);
     expect(setDetachedWindowAlwaysOnTop).toHaveBeenNthCalledWith(1, true);
     expect(setDetachedWindowAlwaysOnTop).toHaveBeenNthCalledWith(2, false);
+  });
+
+  it('pasteTextAtCursor 在无桌面桥时返回 false，有桥时透传结果', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    delete (globalThis as { window?: unknown }).window;
+    await expect(desktopBridge.pasteTextAtCursor('便签')).resolves.toBe(false);
+
+    const pasteTextAtCursor = vi.fn(async () => true);
+    (globalThis as { window?: { desktop?: Partial<DesktopApi> } }).window = {
+      desktop: { platform: 'electron', pasteTextAtCursor }
+    };
+    await expect(desktopBridge.pasteTextAtCursor('便签')).resolves.toBe(true);
+    expect(pasteTextAtCursor).toHaveBeenCalledWith('便签');
+
+    pasteTextAtCursor.mockRejectedValue(new Error('ipc failed'));
+    await expect(desktopBridge.pasteTextAtCursor('便签')).resolves.toBe(false);
   });
 });
