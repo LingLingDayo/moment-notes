@@ -1,4 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('electron', () => ({
+  app: { hide: vi.fn(), show: vi.fn() }
+}));
+
 import { MacPasteInjector, type MacPasteDeps } from './macPasteInjector';
 
 const createDeps = (overrides: Partial<MacPasteDeps> = {}): MacPasteDeps => ({

@@ -1,9 +1,6 @@
-import type { BrowserWindow } from 'electron';
-import { createRequire } from 'node:module';
+import { clipboard, type BrowserWindow } from 'electron';
 import { MacPasteInjector } from './macPasteInjector';
 import { WindowsPasteInjector } from './winPasteInjector';
-
-const require = createRequire(import.meta.url);
 
 /** 避免渲染进程传入超大字符串拖住剪贴板与按键注入 */
 const MAX_PASTE_TEXT_LENGTH = 2_000_000;
@@ -48,7 +45,7 @@ export class CursorPasteService {
 
   constructor(options: CursorPasteServiceOptions = {}) {
     this.platform = options.platform ?? process.platform;
-    this.clipboard = options.clipboard ?? loadElectronClipboard();
+    this.clipboard = options.clipboard ?? clipboard;
     this.supportsInject = this.platform === 'win32' || this.platform === 'darwin';
     this.injector = options.injector ?? this.createDefaultInjector();
     this.onBeforeInject = options.onBeforeInject;
@@ -113,15 +110,3 @@ export class CursorPasteService {
     return createNoopInjector();
   }
 }
-
-const loadElectronClipboard = (): CursorPasteClipboard => {
-  const electron = require('electron') as { clipboard?: CursorPasteClipboard };
-  if (!electron.clipboard) {
-    return {
-      writeText() {
-        throw new Error('clipboard unavailable');
-      }
-    };
-  }
-  return electron.clipboard;
-};

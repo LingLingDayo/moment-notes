@@ -1,5 +1,11 @@
 import type { BrowserWindow } from 'electron';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('electron', () => ({
+  clipboard: { writeText: vi.fn() },
+  app: { hide: vi.fn(), show: vi.fn() }
+}));
+
 import { CursorPasteService, type PasteInjector } from './CursorPasteService';
 
 const createInjector = (pasted: boolean | Error): PasteInjector => ({

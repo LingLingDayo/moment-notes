@@ -1,8 +1,6 @@
 import { execFile } from 'node:child_process';
-import { createRequire } from 'node:module';
+import { app } from 'electron';
 import { createMacAccessibilityTrustedScript, createMacPasteKeystrokeScript } from './macPasteScript';
-
-const require = createRequire(import.meta.url);
 
 const FOCUS_SETTLE_MS = 100;
 
@@ -27,18 +25,13 @@ const execOsaScript = (script: string): Promise<string> =>
     });
   });
 
-const loadElectronApp = (): { hide?: () => void; show?: () => void } => {
-  const electron = require('electron') as { app?: { hide?: () => void; show?: () => void } };
-  return electron.app ?? {};
-};
-
 const createDefaultMacPasteDeps = (): MacPasteDeps => ({
   isTrusted: async () => (await execOsaScript(createMacAccessibilityTrustedScript())) === '1',
   hideApp: () => {
-    loadElectronApp().hide?.();
+    app.hide?.();
   },
   showApp: () => {
-    loadElectronApp().show?.();
+    app.show?.();
   },
   keystrokePaste: async () => (await execOsaScript(createMacPasteKeystrokeScript())) === '1',
   delay: ms => new Promise(resolve => setTimeout(resolve, ms))
