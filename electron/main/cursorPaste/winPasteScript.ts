@@ -2,6 +2,8 @@
  * Windows 光标粘贴的常驻脚本（PowerShell 5.1 / C# 5）。
  * 后台记住最近一个外部前台窗口；收到粘贴指令后切回该窗口并发送 Ctrl+V。
  * 模拟按键只发快捷键，文本本身走系统剪贴板，因此能保留换行和任意字符。
+ * 交给 Add-Type 的 C# 必须保持纯 ASCII：Windows PowerShell 5.1 读取 -File
+ * 时若按系统 ANSI（简体中文为 GBK）解码，多字节字符会吞掉后面的换行和括号。
  */
 const WIN_PASTE_CSHARP = `
 using System;
@@ -162,7 +164,7 @@ public static class WinCursorPasteNative {
     Thread.Sleep(FOCUS_SETTLE_MS);
     if (!IsForeground(target)) return false;
     if (!SendCtrlV()) return false;
-    // 等目标窗口处理完粘贴消息，再让调用方隐藏便签窗口
+    // Caller hides the notes window after this returns; wait so the target can finish WM_PASTE.
     Thread.Sleep(PASTE_SETTLE_MS);
     return true;
   }
@@ -211,7 +213,7 @@ public static class WinCursorPasteNative {
           }
         }
       } catch {
-        // 单次采样失败不影响后续跟踪
+        // One failed sample must not stop tracking later foreground changes.
       }
       Thread.Sleep(30);
     }

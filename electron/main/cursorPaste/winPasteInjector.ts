@@ -32,10 +32,11 @@ const PASTE_WORKER_SCRIPT_NAME = 'moment-notes-cursor-paste.ps1';
 /**
  * 脚本体积超过 Windows 命令行长度，不能再用 -EncodedCommand。
  * 写到临时目录后用 -File 启动；ExecutionPolicy 只作用于这次进程，不改系统策略。
+ * 带 UTF-8 BOM：否则 PowerShell 5.1 会按系统 ANSI 代码页读取脚本。
  */
 export const writePasteWorkerScript = (): string => {
   const scriptPath = path.join(os.tmpdir(), PASTE_WORKER_SCRIPT_NAME);
-  fs.writeFileSync(scriptPath, createPasteWorkerScript(), 'utf8');
+  fs.writeFileSync(scriptPath, `\uFEFF${createPasteWorkerScript()}`, 'utf8');
   return scriptPath;
 };
 

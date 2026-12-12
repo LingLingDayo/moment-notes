@@ -1,6 +1,7 @@
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
+import fs from 'node:fs';
 import { PassThrough } from 'node:stream';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -103,6 +104,23 @@ describe('WindowsPasteInjector', () => {
   });
 });
 
+describe('粘贴脚本编码', () => {
+  it('以 UTF-8 BOM 写出，且交给 Add-Type 的源码保持纯 ASCII', () => {
+    const scriptPath = writePasteWorkerScript();
+    const bytes = fs.readFileSync(scriptPath);
+    expect(Array.from(bytes.subarray(0, 3))).toEqual([0xef, 0xbb, 0xbf]);
+
+    const text = bytes.subarray(3).toString('utf8');
+    const start = text.indexOf("Add-Type -TypeDefinition @'");
+    const end = text.lastIndexOf("'@");
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const csharp = text.slice(start, end);
+    const hasNonAscii = [...csharp].some(char => char.charCodeAt(0) > 127);
+    expect(hasNonAscii).toBe(false);
+  });
+});
+
 describe('粘贴脚本可被本机 PowerShell 加载', () => {
   it('编译原生辅助类后，stdin 结束即退出', async () => {
     if (process.platform !== 'win32') return;
@@ -130,6 +148,7 @@ describe('粘贴脚本可被本机 PowerShell 加载', () => {
       });
     });
 
+    expect(stderr).not.toMatch(/COMPILER_ERRORS|SOURCE_CODE_ERROR|应输入|无法添加类型|找不到类型/);
     expect(code, stderr).toBe(0);
   }, 20000);
 });

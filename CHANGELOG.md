@@ -11,6 +11,9 @@
 ✨ Features
 feat: Electron 桌面版双击便签可自动粘贴到上一个应用的光标处
 
+🐛 Bug Fixes
+fix: 修复简体中文 Windows 下 Electron 粘贴辅助脚本无法编译的问题
+
 ---
 
 ## [1.7.0] - 2026-12-07
