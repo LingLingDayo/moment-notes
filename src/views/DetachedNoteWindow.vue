@@ -98,11 +98,7 @@ const minimizeWindow = () => {
   if (!noteId) return;
   switch (platform) {
     case 'utools':
-      if (window.services?.detachedNote?.requestMinimize) {
-        window.services.detachedNote.requestMinimize(noteId);
-      } else if (window.utools?.sendToParent) {
-        window.utools.sendToParent('moment-notes:detached-note-minimize', noteId);
-      }
+      window.services?.detachedNote?.requestMinimize?.(noteId);
       break;
     case 'electron':
       desktopBridge.minimizeDetachedWindow();

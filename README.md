@@ -61,7 +61,7 @@ npm install
 ```bash
 npm run dev
 ```
-或运行 `npm run dev:utools`。启动后本地开发服务器地址为 `http://127.0.0.1:4021`（浏览器预览可访问 `http://localhost:4021/`），同时会自动编译 `utools/preload/services.ts` 并生成开发版 `dist/plugin.json`：
+或运行 `npm run dev:utools`。启动后本地开发服务器地址为 `http://127.0.0.1:4021`（浏览器预览可访问 `http://localhost:4021/`），同时会原样同步 `utools/preload/` 下的 CommonJS 源码和本地依赖 并生成开发版 `dist/plugin.json`：
 1. 呼出 `uTools`，搜索并进入 **开发者工具**。
 2. 点击 **新建项目**，选择项目构建输出的 `dist/plugin.json`。
 3. 保持本地 `npm run dev` 运行，在开发者工具中点击 **运行** 即可进行热更新调试。
@@ -93,7 +93,7 @@ npm test
   ```bash
   npm run build
   ```
-  或 `npm run build:utools`，执行类型检查与 Vite 构建，并将 `utools/plugin.json`、`utools/logo.png` 与编译压缩后的 `preload/services.js` 输出至 `dist/`。在 `uTools 开发者工具` 中选择 `dist/` 目录打包生成 `.upx` 插件包即可。
+  或 `npm run build:utools`，执行类型检查与 Vite 构建，并将 `utools/plugin.json`、`utools/logo.png` 与未经编译或压缩的 `utools/preload/` 源码及本地依赖 输出至 `dist/`。在 `uTools 开发者工具` 中选择 `dist/` 目录打包生成 `.upx` 插件包即可。
 - **Web 生产构建与部署**：
   ```bash
   npm run build:web

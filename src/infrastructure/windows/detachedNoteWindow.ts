@@ -1,12 +1,14 @@
 import { assertUnreachablePlatform, getOsPlatform, getRuntimePlatform } from '../platform/platform';
 import { DETACHED_NOTE_VIEW, readDetachedNoteId } from '../../domain/window/detachedNoteRoute';
+import channels from '../../../utools/preload/channels.json';
 import { UtoolsDetachedWindowDocking } from './utoolsDetachedWindowDocking';
 
 export { DETACHED_NOTE_VIEW } from '../../domain/window/detachedNoteRoute';
-export const DETACHED_NOTE_REFRESH_CHANNEL = 'moment-notes:detached-note-refresh';
-export const DETACHED_NOTE_MAXIMIZE_CHANGE_CHANNEL = 'moment-notes:detached-note-maximize-changed';
-// 仅在剥掉 DWM 系统边框之后发送，渲染层据此才开始入场动画
-export const DETACHED_NOTE_WINDOW_SHOWN_CHANNEL = 'moment-notes:detached-note-window-shown';
+export const {
+  DETACHED_NOTE_REFRESH_CHANNEL,
+  DETACHED_NOTE_MAXIMIZE_CHANGED_CHANNEL: DETACHED_NOTE_MAXIMIZE_CHANGE_CHANNEL,
+  DETACHED_NOTE_WINDOW_SHOWN_CHANNEL
+} = channels;
 
 const DEFAULT_WINDOW_WIDTH = 520;
 const DEFAULT_WINDOW_HEIGHT = 640;

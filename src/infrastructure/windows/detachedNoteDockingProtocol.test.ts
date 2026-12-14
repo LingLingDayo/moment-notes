@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseDetachedDockTransition, parseDetachedDockTransitionFinished } from './detachedNoteDockingProtocol';
+import { parseDetachedDockTransition, parseDetachedDockTransitionFinished } from '../../../utools/preload/detachedNoteDockingProtocol.cjs';
 
 describe('uTools 便签收展消息', () => {
   it.each(['left', 'right', 'top', null])('允许有效的 %s 方向和解除偏移指令', edge => {

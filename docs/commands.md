@@ -8,9 +8,9 @@
 
 | 指令名称 | 运行方式 | 类别 | 运行效果与说明 |
 | :--- | :--- | :--- | :--- |
-| **Web / uTools 开发调试** | `npm run dev` 或 `npm run dev:utools` | 开发调试 | 启动 Vite 本地开发服务器（默认地址：`http://127.0.0.1:4021`），同时使用 `esbuild` 实时编译 `utools/preload/services.ts` 并向 `dist/plugin.json` 注入开发服务地址。可直接在浏览器访问，也可供 uTools 开发者工具载入 `dist/plugin.json` 进行热更新调试。 |
+| **Web / uTools 开发调试** | `npm run dev` 或 `npm run dev:utools` | 开发调试 | 启动 Vite 本地开发服务器（默认地址：`http://127.0.0.1:4021`），同步 `utools/preload/` 下的 CommonJS 源码与本地依赖，并向 `dist/plugin.json` 注入开发服务地址。可直接在浏览器访问，也可供 uTools 开发者工具载入 `dist/plugin.json` 进行热更新调试。 |
 | **桌面应用开发调试** | `npm run dev:electron` | 开发调试 | 启动 Vite 开发服务器（端口 `4021`），用 `esbuild` 编译 `electron/main` 与 `electron/preload` 到 `dist-electron/`，并拉起 Electron 窗口加载开发服务器。界面支持热更新；主进程或 preload 源码变动后会自动重新编译并重启 Electron；开发环境支持右键检查与 `F12` 调试。开发版数据目录（Windows 为 `%APPDATA%/moment-notes-dev`，macOS 为 `~/Library/Application Support/moment-notes-dev`）与正式版互不影响。 |
-| **uTools 插件打包** | `npm run build` 或 `npm run build:utools` | 生产构建 | 先执行 `vue-tsc --noEmit` 类型检查与 Vite 前端构建（`--mode utools`），再通过 `esbuild` 编译压缩 `utools/preload/services.ts`，最后将纯净的 `plugin.json`、`logo.png` 与 `preload` 输出到 `dist/`。生成的 `dist/` 可直接作为 uTools 插件分发或打包为 `.upx`。 |
+| **uTools 插件打包** | `npm run build` 或 `npm run build:utools` | 生产构建 | 先执行 `vue-tsc --noEmit` 类型检查与 Vite 前端构建（`--mode utools`），再将正式版 `plugin.json`、`logo.png` 与未编译、未压缩的 `preload` 源码及本地依赖输出到 `dist/`。生成的 `dist/` 可直接作为 uTools 插件分发或打包为 `.upx`。 |
 | **Web 生产打包** | `npm run build:web` | 生产构建 | 清理 uTools 插件产物，执行 `vue-tsc --noEmit` 进行 TypeScript 严格类型检查，并通过 Vite 构建（`--mode web`）生成纯净的 Web 生产产物（输出至 `dist/`，不包含任何插件配置与 preload 脚本）。 |
 | **桌面应用构建** | `npm run build:electron` | 生产构建 | 执行类型检查后，把界面构建到 `dist-electron/renderer/`，主进程与 preload 编译为 `dist-electron/main.cjs`、`dist-electron/preload.cjs`。只生成代码产物，不打包成可执行文件。 |
 | **桌面应用打包（免安装目录）** | `npm run pack:electron` | 生产构建 | 先执行 `build:electron`，再用 `electron-builder` 生成未压缩的应用目录 `release/win-unpacked/`，可直接运行其中的 `拾光便签.exe`。比完整打包快，适合验证打包配置。 |
@@ -43,11 +43,17 @@ dist/
 ├── assets/          # 前端 JS/CSS 资源
 ├── preload/         # Node.js 扩展服务（CommonJS）
 │   ├── package.json # 声明 type: commonjs
-│   └── services.js  # esbuild 打包后的服务脚本
+│   ├── services.js  # 明文入口
+│   ├── fileExports.js  # 原生保存对话框与路径校验
+│   ├── channels.json  # 独立便签固定通道
+│   ├── detachedNote.js  # 独立便签通信
+│   └── detachedNoteDockingProtocol.cjs  # 贴边消息解析
 ├── index.html       # 插件主界面 HTML
 ├── logo.png         # 插件市场图标
 └── plugin.json      # uTools 插件元数据配置（无 development 字段）
 ```
+
+如果开发服务仍在运行，PowerShell 下可执行 `npm.cmd run build:utools -- --outDir dist-release/utools`，再用 uTools 开发者工具导入 `dist-release/utools/plugin.json`，避免调试服务覆盖正式入口。增加 preload 本地依赖时，同步更新 `scripts/vitePluginUtools.ts` 中的 `PLUGIN_FILES` 并运行 `npm test -- vitePluginUtools`。
 
 **桌面应用产物结构 (`npm run build:electron`)**：
 ```text
