@@ -15,9 +15,8 @@ interface Window {
       platform: string;
       osRelease: string;
     };
-    readFile(file: string): string;
-    writeTextFile(text: string, filePath?: string): string;
-    writeImageFile(base64Url: string, filePath?: string): string | undefined;
+    saveTextWithDialog(options: { content: string; filename: string }): 'success' | 'canceled' | 'failed';
+    saveImageWithDialog(options: { data: Uint8Array; filename: string }): 'success' | 'canceled' | 'failed';
     detachedNote: {
       notifyParentChanged(noteId: string): void;
       requestAlwaysOnTop(noteId: string, alwaysOnTop: boolean): void;

@@ -32,6 +32,15 @@ export default [
     ]
   },
 
+  {
+    files: ['utools/preload/**/*.{js,cjs}'],
+    plugins: { '@typescript-eslint': tsPlugin },
+    languageOptions: {
+      sourceType: 'commonjs',
+      globals: { require: 'readonly', module: 'readonly', URLSearchParams: 'readonly' }
+    }
+  },
+
   // 1. 基础 JS 推荐配置
   js.configs.recommended,
 

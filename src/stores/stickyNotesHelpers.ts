@@ -76,6 +76,8 @@ export const exportBackup = async (
     showToast('备份已成功导出', 'success');
   } else if (result === 'canceled') {
     showToast('已取消备份导出', 'info');
+  } else if (result === 'failed') {
+    showToast('导出失败，请检查文件名和保存位置', 'error');
   } else {
     showToast('备份已导出为 JSON 文件下载', 'success');
   }
@@ -120,6 +122,8 @@ export const exportSelectedBackup = async (
     showToast('所选数据已成功导出', 'success');
   } else if (result === 'canceled') {
     showToast('已取消备份导出', 'info');
+  } else if (result === 'failed') {
+    showToast('导出失败，请检查文件名和保存位置', 'error');
   } else {
     showToast('所选数据已导出为 JSON 文件下载', 'success');
   }
@@ -446,6 +450,8 @@ export const exportSingleNoteAsTxt = (
     showToast('便签已成功导出', 'success');
   } else if (result === 'canceled') {
     showToast('已取消导出', 'info');
+  } else if (result === 'failed') {
+    showToast('导出失败，请检查文件名和保存位置', 'error');
   } else {
     showToast('便签已导出为 TXT 文本下载', 'success');
   }

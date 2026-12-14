@@ -2,6 +2,7 @@ import { afterEach, describe, it, expect, vi } from 'vitest';
 import {
   checkAndAutoBackupPreUpdate,
   exportSelectedBackup,
+  exportSingleNoteAsTxt,
   importSelectedBackup
 } from './stickyNotesHelpers';
 import { Category, Note, AppSettings, BackupData } from '@type';
@@ -49,6 +50,28 @@ describe('stickyNotesHelpers Data Export & Import', () => {
     theme: 'dark',
     gridColumns: 3
   };
+
+  it('uTools 文本和备份导出由 preload 选择路径，失败时不提示下载成功', async () => {
+    const saveTextWithDialog = vi.fn().mockReturnValueOnce('canceled').mockReturnValueOnce('failed');
+    vi.stubGlobal('window', { utools: {}, services: { saveTextWithDialog } });
+    const showToast = vi.fn();
+    try {
+      exportSingleNoteAsTxt(mockNotes[0], showToast);
+      expect(saveTextWithDialog).toHaveBeenCalledWith({
+        filename: '工作事项1.txt', content: expect.stringContaining('完成报告')
+      });
+      expect(showToast).toHaveBeenLastCalledWith('已取消导出', 'info');
+      await exportSelectedBackup(mockCategories, mockNotes, mockSettings, {
+        categoryIds: ['cat-1'], includeSettings: true, includeTrash: false
+      }, showToast);
+      expect(saveTextWithDialog).toHaveBeenLastCalledWith({
+        filename: expect.stringMatching(/\.json$/), content: expect.stringContaining('工作事项1')
+      });
+      expect(showToast).toHaveBeenLastCalledWith(expect.stringContaining('导出失败'), 'error');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 
   it('exportSelectedBackup 应仅筛选选中的分类与便签', async () => {
     const showToast = vi.fn();

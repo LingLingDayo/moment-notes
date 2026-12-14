@@ -148,33 +148,19 @@ describe('platform & hostBridge 基础设施测试', () => {
     expect(await saveImageFromUrl(pngDataUrl)).toBe('canceled');
   });
 
-  it('saveImageFromUrl 在 uTools 环境下调用 showSaveDialog 与 writeImageFile', async () => {
-    const showSaveDialogMock = vi
-      .fn()
-      .mockReturnValueOnce('D:/Downloads/custom.png')
-      .mockReturnValueOnce('');
-    const writeImageFileMock = vi.fn().mockReturnValue('D:/Downloads/custom.png');
-
-    vi.stubGlobal('window', {
-      utools: {
-        getPath: vi.fn(() => 'D:/Downloads'),
-        showSaveDialog: showSaveDialogMock
-      },
-      services: {
-        writeImageFile: writeImageFileMock
-      }
+  it('uTools 图片导出只传递图片和建议文件名，取消或失败不再下载', async () => {
+    const saveImageWithDialog = vi.fn()
+      .mockReturnValueOnce('success')
+      .mockReturnValueOnce('canceled')
+      .mockReturnValueOnce('failed');
+    vi.stubGlobal('window', { utools: {}, services: { saveImageWithDialog } });
+    const image = 'data:image/png;base64,AQID';
+    expect(await saveImageFromUrl(image)).toBe('success');
+    expect(saveImageWithDialog).toHaveBeenCalledWith({
+      data: new Uint8Array([1, 2, 3]),
+      filename: expect.stringMatching(/^moment-note-.*\.png$/)
     });
-
-    const pngDataUrl =
-      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
-
-    expect(await saveImageFromUrl(pngDataUrl)).toBe('success');
-    expect(showSaveDialogMock).toHaveBeenCalledTimes(1);
-    expect(writeImageFileMock).toHaveBeenCalledWith(
-      expect.stringMatching(/^data:image\/png;base64,/),
-      'D:/Downloads/custom.png'
-    );
-
-    expect(await saveImageFromUrl(pngDataUrl)).toBe('canceled');
+    expect(await saveImageFromUrl(image)).toBe('canceled');
+    expect(await saveImageFromUrl(image)).toBe('failed');
   });
 });

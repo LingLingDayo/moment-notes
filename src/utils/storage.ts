@@ -164,54 +164,19 @@ export const pasteTextToCursor = async (text: string): Promise<boolean> => {
 
 /**
  * 保存文本内容为本地文件
- * - uTools：弹出保存框并通过 window.services.writeTextFile 写盘
+ * - uTools：由 preload 弹出保存框并写盘，取消或失败时不再下载
  * - Electron：通过 desktopBridge 调用主进程保存框与写盘
  * - 浏览器或失败降级：触发 Blob 下载
- * @returns {'success' | 'canceled' | 'fallback'} 保存状态
  */
 export const downloadOrWriteFile = (
   content: string,
   filename: string,
   mimeType: string = 'text/plain'
-): 'success' | 'canceled' | 'fallback' => {
+): 'success' | 'canceled' | 'fallback' | 'failed' => {
   const platform = getRuntimePlatform();
   switch (platform) {
     case 'utools':
-      if (typeof window !== 'undefined' && window.services?.writeTextFile) {
-        try {
-          const downloadsPath = window.utools.getPath('downloads');
-          const separator = downloadsPath.endsWith('/') || downloadsPath.endsWith('\\') ? '' : '/';
-          const defaultPath = `${downloadsPath}${separator}${filename}`;
-
-          const extension = filename.split('.').pop() || 'txt';
-          const savePath = window.utools.showSaveDialog({
-            title: '选择保存路径',
-            defaultPath: defaultPath,
-            buttonLabel: '保存',
-            filters: mimeType.includes('json')
-              ? [
-                  { name: 'JSON Backup Files', extensions: [extension] },
-                  { name: 'All Files', extensions: ['*'] }
-                ]
-              : [
-                  { name: 'Text Files', extensions: [extension] },
-                  { name: 'All Files', extensions: ['*'] }
-                ]
-          });
-
-          if (savePath) {
-            window.services.writeTextFile(content, savePath);
-            return 'success';
-          }
-          return 'canceled';
-        } catch (e) {
-          console.error(
-            'uTools showSaveDialog or writeTextFile failed, falling back to download:',
-            e
-          );
-        }
-      }
-      break;
+      return window.services?.saveTextWithDialog?.({ content, filename }) ?? 'failed';
     case 'electron': {
       // 桌面应用形态：由主进程弹出保存对话框并写盘；失败时继续走下面的降级下载
       const result = desktopBridge.saveTextFile({

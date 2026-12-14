@@ -1,6 +1,5 @@
-import fs from 'node:fs';
+import { createFileExports } from './fileExports.js';
 import os from 'node:os';
-import path from 'node:path';
 import { clearInterval, clearTimeout, setInterval, setTimeout } from 'node:timers';
 import { ipcRenderer } from 'electron';
 import {
@@ -26,13 +25,7 @@ function subscribeIpc(channel: string, callback: (payload: any) => void): () => 
   return () => ipcRenderer.off(channel, listener);
 }
 
-function formatDateTime(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())} ${pad(date.getHours())}.${pad(date.getMinutes())}.${pad(date.getSeconds())}`;
-}
-
-
-const electronProcess = process as NodeJS.Process & { getSystemVersion?: () => string };
+const electronProcess = process as typeof process & { getSystemVersion?: () => string };
 
 const runtime = {
   platform: process.platform,
@@ -45,28 +38,7 @@ const runtime = {
 // 通过 window 对象向渲染进程注入 nodejs 能力
 window.services = {
   runtime,
-  // 读文件
-  readFile(file: string): string {
-    return fs.readFileSync(file, { encoding: 'utf-8' });
-  },
-  // 文本写入到下载目录或指定路径
-  writeTextFile(text: string, filePath?: string): string {
-    const timeStr = formatDateTime(new Date());
-    const targetPath = filePath || path.join(window.utools.getPath('downloads'), timeStr + '.txt');
-    fs.writeFileSync(targetPath, text, { encoding: 'utf-8' });
-    return targetPath;
-  },
-  // 图片写入到指定路径或下载目录
-  writeImageFile(base64Url: string, filePath?: string): string | undefined {
-    const matchs = /^(?:data:image\/([a-z0-9.+-]{1,30});base64,)/i.exec(base64Url);
-    if (!matchs) return;
-    const rawSubtype = matchs[1].toLowerCase();
-    const ext = rawSubtype === 'svg+xml' ? 'svg' : rawSubtype === 'jpeg' ? 'jpg' : rawSubtype;
-    const timeStr = formatDateTime(new Date());
-    const targetPath = filePath || path.join(window.utools.getPath('downloads'), `${timeStr}.${ext}`);
-    fs.writeFileSync(targetPath, base64Url.substring(matchs[0].length), { encoding: 'base64' });
-    return targetPath;
-  },
+  ...createFileExports(window.utools),
   detachedNote: {
     notifyParentChanged(noteId: string): void {
       window.utools.sendToParent(DETACHED_NOTE_CHANGED_CHANNEL, noteId);

@@ -1,5 +1,5 @@
 import { getExtFromMime } from '../../domain/assets/assetCodec';
-import { base64ToUint8Array, uint8ArrayToBase64 } from '../assets/imageProcessor';
+import { base64ToUint8Array } from '../assets/imageProcessor';
 import { desktopBridge } from '../desktop/desktopBridge';
 import { assertUnreachablePlatform, getRuntimePlatform } from './platform';
 
@@ -189,7 +189,7 @@ async function resolveImageBinary(
 
 /**
  * 跨宿主环境下载/保存图片到本地文件
- * - uTools：弹出保存框并通过 window.services.writeImageFile 写盘
+ * - uTools：由 preload 弹出保存框并写盘，取消或失败时不再下载
  * - Electron：通过 desktopBridge 调用主进程保存框与二进制写盘
  * - 浏览器：降级为 Blob ObjectURL 触发下载
  */
@@ -207,32 +207,7 @@ export async function saveImageFromUrl(
   const platform = getRuntimePlatform();
   switch (platform) {
     case 'utools':
-      if (typeof window !== 'undefined' && window.services?.writeImageFile && window.utools?.showSaveDialog) {
-        try {
-          const downloadsPath = window.utools.getPath('downloads');
-          const separator = downloadsPath.endsWith('/') || downloadsPath.endsWith('\\') ? '' : '/';
-          const defaultPath = `${downloadsPath}${separator}${filename}`;
-
-          const savePath = window.utools.showSaveDialog({
-            title: '保存图片',
-            defaultPath,
-            buttonLabel: '保存',
-            filters: [
-              { name: 'Image Files', extensions: [payload.ext] },
-              { name: 'All Files', extensions: ['*'] }
-            ]
-          });
-
-          if (!savePath) return 'canceled';
-
-          const base64Url = `data:${payload.mime};base64,${uint8ArrayToBase64(payload.bytes)}`;
-          const writtenPath = window.services.writeImageFile(base64Url, savePath);
-          if (writtenPath) return 'success';
-        } catch (error) {
-          console.error('uTools saveImageFromUrl failed, falling back to browser download:', error);
-        }
-      }
-      break;
+      return window.services?.saveImageWithDialog?.({ data: payload.bytes, filename }) ?? 'failed';
     case 'electron': {
       const result = await desktopBridge.saveBinaryFile({
         data: payload.bytes,
