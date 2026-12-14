@@ -15,5 +15,6 @@
 ## 核心约束
 1. **严禁反向依赖**：禁止导入 `src/stores/**` 或 `src/modules/**`（已配置 ESLint 强拦截），禁止依赖 Vue 响应式 API。跨层共享类型定义在 `src/types/` 或本层内。
 2. **设置单一事实源**：新增或修改偏好设置时，必须在 `settings/AppSettingRegistry.ts` 中声明 `key`、`storageKey`、`defaultValue`、`codec` 及可选 `platforms`，并加入 `APP_SETTING_DEFINITIONS`。
-3. **环境无关与幂等**：不得直接调用 `localStorage`、`window.utools` 或 DOM API（外部 I/O 通过 `infrastructure` 仓储接口注入）；模块级单例（如 `CommandRegistry`）需支持幂等注册，避免单测重建实例时产生告警。
-4. **拒绝死抽象**：所有领域规则与管道阶段必须真实接入生产链路，并配套同目录下的 `*.test.ts` 单元测试。
+3. **双击动作单一注册表**：新增双击动作时，应优先修改 `noteInteractions/DoubleClickNoteActionRegistry.ts` 并补充测试，避免在组件、启动加载和备份恢复流程中重复维护动作值；普通双击与 `Ctrl`（`⌘`）+ 双击共用同一动作注册表，仅默认值、存储 Key 与修饰键决策规则各自独立。
+4. **环境无关与幂等**：不得直接调用 `localStorage`、`window.utools` 或 DOM API（外部 I/O 通过 `infrastructure` 仓储接口注入）；模块级单例（如 `CommandRegistry`）需支持幂等注册，避免单测重建实例时产生告警。
+5. **拒绝死抽象**：所有领域规则与管道阶段必须真实接入生产链路，并配套同目录下的 `*.test.ts` 单元测试。
