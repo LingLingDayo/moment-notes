@@ -1,0 +1,12 @@
+{
+  "DETACHED_NOTE_CHANGED_CHANNEL": "moment-notes:detached-note-changed",
+  "DETACHED_NOTE_REFRESH_CHANNEL": "moment-notes:detached-note-refresh",
+  "DETACHED_NOTE_ALWAYS_ON_TOP_CHANNEL": "moment-notes:detached-note-always-on-top",
+  "DETACHED_NOTE_TOGGLE_MAXIMIZE_CHANNEL": "moment-notes:detached-note-toggle-maximize",
+  "DETACHED_NOTE_MAXIMIZE_CHANGED_CHANNEL": "moment-notes:detached-note-maximize-changed",
+  "DETACHED_NOTE_WINDOW_SHOWN_CHANNEL": "moment-notes:detached-note-window-shown",
+  "DETACHED_NOTE_READY_CHANNEL": "moment-notes:detached-note-ready",
+  "DETACHED_NOTE_MINIMIZE_CHANNEL": "moment-notes:detached-note-minimize",
+  "DETACHED_NOTE_DOCK_TRANSITION_CHANNEL": "moment-notes:detached-note-dock-transition",
+  "DETACHED_NOTE_DOCK_TRANSITION_FINISHED_CHANNEL": "moment-notes:detached-note-dock-transition-finished"
+}
