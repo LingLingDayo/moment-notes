@@ -207,7 +207,7 @@ function main() {
     runGit(`git push ${remote} ${targetTag}`);
     console.log(`   ✓ Tag ${targetTag} 已成功推送到 ${remote}！`);
     console.log('\n🎉 GitHub Actions 自动发版工作流已被触发！');
-    console.log('工作流完成后会在 GitHub Releases 生成草稿（Draft），请前往 Releases 页面核对产物后手动发布。');
+    console.log('工作流完成后会自动正式发布 GitHub Release，可在 Releases 页面查看构建产物与发布说明。');
   } else {
     console.log('\n💡 本地 Tag 已准备就绪！');
     console.log(`请确保同时推送当前分支代码与发版 Tag 到远程仓库 (${remote}):`);

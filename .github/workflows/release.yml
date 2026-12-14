@@ -11,13 +11,13 @@ on:
         required: false
         default: ''
 
-# 赋予工作流创建草稿 Release 和读取仓库内容的权限
+# 赋予工作流创建 Release 和读取仓库内容的权限
 permissions:
   contents: write
 
 jobs:
   build-and-release:
-    name: Build Electron & uTools Artifacts & Draft Release
+    name: Build Electron & uTools Artifacts & Publish Release
     runs-on: windows-latest
 
     steps:
@@ -190,7 +190,7 @@ jobs:
           Write-Host "`n=== Release Artifacts Summary ==="
           Get-ChildItem -Path "dist-release" | Format-Table Name, Length
 
-      - name: Create Draft GitHub Release
+      - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -199,6 +199,6 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: '${{ steps.verify_version.outputs.tag }}'
           body_path: RELEASE_NOTES.md
-          draft: true
+          draft: false
           prerelease: ${{ steps.verify_version.outputs.prerelease == 'true' }}
           files: dist-release/*

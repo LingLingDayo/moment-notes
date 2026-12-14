@@ -1,6 +1,6 @@
 # 版本发布指南
 
-本文档说明 **拾光便签 (moment-notes)** 的版本发布前校验、Git Tag 触发方式、GitHub Actions 草稿发版流水线，以及 uTools 插件包的打包说明。常用命令总览请参阅 [commands.md](commands.md)。
+本文档说明 **拾光便签 (moment-notes)** 的版本发布前校验、Git Tag 触发方式、GitHub Actions 自动发版流水线，以及 uTools 插件包的打包说明。常用命令总览请参阅 [commands.md](commands.md)。
 
 ---
 
@@ -22,7 +22,7 @@ npm test
 
 ## 版本发布流程
 
-推送形如 `v*` 的 Git Tag（或在 GitHub Actions 页面通过 `workflow_dispatch` 手动触发并指定 `tag_name`），即可触发 [`.github/workflows/release.yml`](../.github/workflows/release.yml) 自动构建并生成 **草稿（Draft）** GitHub Release。
+推送形如 `v*` 的 Git Tag（或在 GitHub Actions 页面通过 `workflow_dispatch` 手动触发并指定 `tag_name`），即可触发 [`.github/workflows/release.yml`](../.github/workflows/release.yml) 自动构建并正式发布 GitHub Release。
 
 ### 1. 更新 `CHANGELOG.md`
 
@@ -69,7 +69,7 @@ git push origin v1.7.0
 
 ---
 
-## GitHub Actions 草稿发版工作流
+## GitHub Actions 自动发版工作流
 
 [`.github/workflows/release.yml`](../.github/workflows/release.yml) 在 `windows-latest` 上按序执行：
 
@@ -82,10 +82,10 @@ git push origin v1.7.0
    - `moment-notes-<version>-portable.exe`（便携版）
 6. **构建 uTools 插件产物**：执行 `npm run build:utools` 输出至 `dist/`，校验关键文件齐全后打包为 `moment-notes-utools-<version>.zip`。
 7. **生成校验清单**：计算全部产物哈希并输出 UTF-8 无 BOM 的 `checksums-sha256.txt`。
-8. **创建草稿 Release**：通过 `softprops/action-gh-release@v2` 以 `draft: true` 创建草稿 Release 并上传全部产物。
+8. **自动发布 Release**：通过 `softprops/action-gh-release@v2` 以 `draft: false` 直接发布 GitHub Release 并上传全部产物。
 
-> [!IMPORTANT]
-> 工作流结束后不会直接公开对外发布，请在 GitHub 仓库的 **Releases** 页面核对草稿内容与附件无误后，手动点击 **Publish release** 正式发布。
+> [!NOTE]
+> 工作流结束后会直接正式对外发布 Release；若标签带有 `-alpha`、`-beta` 或 `-rc` 预发布后缀，会自动标记为 Pre-release。
 
 ---
 
