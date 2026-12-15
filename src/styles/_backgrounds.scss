@@ -1,0 +1,60 @@
+@function soft-gradient($upper-left, $upper-right, $lower-left, $lower-right, $base) {
+  @return
+    radial-gradient(ellipse at 100% 0%, $upper-right, transparent 55%),
+    radial-gradient(ellipse at 0% 100%, $lower-left, transparent 58%),
+    radial-gradient(ellipse at 100% 100%, $lower-right, transparent 56%),
+    radial-gradient(ellipse at 0% 0%, $upper-left, transparent 60%),
+    $base;
+}
+
+// 页面和设置页色块共用整组渐变，切换主题时一起更新。
+:root {
+  --soft-gradient-warm: #{soft-gradient(
+    rgba(255, 239, 193, 0.58), rgba(204, 239, 255, 0.82),
+    rgba(255, 211, 216, 0.82), rgba(207, 197, 255, 0.7),
+    linear-gradient(135deg, #fff8e9, #fffaf8 52%, #edf6ff)
+  )};
+  --soft-gradient-ocean: #{soft-gradient(
+    rgba(224, 243, 218, 0.5), rgba(164, 224, 243, 0.82),
+    rgba(205, 238, 219, 0.8), rgba(185, 215, 247, 0.68),
+    linear-gradient(135deg, #f4fbef, #f6fcfa 52%, #eaf5ff)
+  )};
+  --soft-gradient-blossom: #{soft-gradient(
+    rgba(255, 222, 203, 0.58), rgba(232, 206, 248, 0.73),
+    rgba(255, 185, 205, 0.82), rgba(227, 194, 248, 0.68),
+    linear-gradient(135deg, #fff4e7, #fff8fa 52%, #f6eeff)
+  )};
+  --soft-gradient-mint: #{soft-gradient(
+    rgba(232, 237, 191, 0.56), rgba(173, 231, 227, 0.77),
+    rgba(189, 233, 205, 0.82), rgba(205, 231, 217, 0.69),
+    linear-gradient(135deg, #f5f9e8, #f8fcf7 52%, #e9f7f5)
+  )};
+  --soft-gradient-lavender: #{soft-gradient(
+    rgba(224, 212, 255, 0.57), rgba(185, 213, 250, 0.78),
+    rgba(236, 201, 231, 0.75), rgba(192, 176, 247, 0.78),
+    linear-gradient(135deg, #f5f0ff, #faf8ff 52%, #edf4ff)
+  )};
+}
+
+.dark-theme {
+  --soft-gradient-warm: #{soft-gradient(
+    #402c29, #163457, #52253e, #342c62,
+    linear-gradient(135deg, #1e1927, #14162a 52%, #101832)
+  )};
+  --soft-gradient-ocean: #{soft-gradient(
+    #103338, #105069, #134350, #223d72,
+    linear-gradient(135deg, #0c212c, #0c1a2d 52%, #0b1530)
+  )};
+  --soft-gradient-blossom: #{soft-gradient(
+    #422432, #3e2955, #642339, #512961,
+    linear-gradient(135deg, #261923, #1d1528 52%, #1b142e)
+  )};
+  --soft-gradient-mint: #{soft-gradient(
+    #273830, #104949, #175039, #153f51,
+    linear-gradient(135deg, #142520, #0c201f 52%, #0d1c26)
+  )};
+  --soft-gradient-lavender: #{soft-gradient(
+    #31244e, #1e3462, #4f2a58, #402c77,
+    linear-gradient(135deg, #1a1730, #15142b 52%, #121731)
+  )};
+}

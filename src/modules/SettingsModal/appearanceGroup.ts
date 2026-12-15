@@ -45,11 +45,11 @@ export const APPEARANCE_SETTINGS_GROUP: SettingGroup = {
       desc: '为柔彩渐变背景选择一组配色。',
       default: BACKGROUND_PALETTE_SETTING.defaultValue,
       options: [
-        { label: '暖阳', value: 'warm', color: 'linear-gradient(135deg, #ffe8b6, #f5d6db, #c8dcfa)' },
-        { label: '海风', value: 'ocean', color: 'linear-gradient(135deg, #b9e9f1, #d9f4e4, #c8d9fa)' },
-        { label: '樱花', value: 'blossom', color: 'linear-gradient(135deg, #ffd4dc, #ffe7dd, #e8d5fb)' },
-        { label: '薄荷', value: 'mint', color: 'linear-gradient(135deg, #c5ebd6, #c1e8ef, #f0eac7)' },
-        { label: '薰衣草', value: 'lavender', color: 'linear-gradient(135deg, #d9d1ff, #cde2fb, #f3d7e9)' }
+        { label: '暖阳', value: 'warm', color: 'var(--soft-gradient-warm)' },
+        { label: '海风', value: 'ocean', color: 'var(--soft-gradient-ocean)' },
+        { label: '樱花', value: 'blossom', color: 'var(--soft-gradient-blossom)' },
+        { label: '薄荷', value: 'mint', color: 'var(--soft-gradient-mint)' },
+        { label: '薰衣草', value: 'lavender', color: 'var(--soft-gradient-lavender)' }
       ],
       visible: (store: any) => store.backgroundMode === 'video'
     },
@@ -57,7 +57,7 @@ export const APPEARANCE_SETTINGS_GROUP: SettingGroup = {
       key: 'backgroundImage',
       label: '背景图片',
       type: 'component',
-      desc: '支持 PNG、JPG 和 WebP，图片会自动压缩并适配窗口尺寸。',
+      desc: '支持 PNG、JPG 和 WebP，图片会居中铺满窗口，深色模式下自动调暗。',
       component: markRaw(BackgroundImageSetting),
       visible: (store: any) => store.backgroundMode === 'custom'
     },

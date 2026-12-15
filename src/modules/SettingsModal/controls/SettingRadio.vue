@@ -28,7 +28,7 @@ const selectOption = (val: any) => {
           v-for="option in options"
           :key="option.value"
           class="radio-btn"
-          :class="{ active: modelValue === option.value }"
+          :class="{ active: modelValue === option.value, 'has-swatch': option.color }"
           @click="selectOption(option.value)"
         >
           <span
@@ -72,6 +72,11 @@ const selectOption = (val: any) => {
     color 0.2s ease,
     transform 0.2s ease;
   cursor: pointer;
+
+  &.has-swatch {
+    padding: 0 8px;
+    gap: 6px;
+  }
 
   &:hover {
     background: var(--btn-hover-bg, rgba(255, 255, 255, 0.08));

@@ -1,9 +1,9 @@
 <script lang="ts" setup>
-import { onUnmounted, ref, watch } from 'vue';
+import { ref } from 'vue';
 import { ImagePlus, RotateCcw, Trash2 } from '@lucide/vue';
 import { BACKGROUND_MODE_SETTING } from '../../domain/settings/AppSettingRegistry';
 import { imageAssetService } from '../../domain/assets/ImageAssetService';
-import { getOrLoadAssetUrl } from '../../utils/useAssetImages';
+import BackgroundSurface from '@components/BackgroundSurface.vue';
 import { useUiStore } from '../../stores/uiStore';
 import SettingWrapper from './controls/SettingWrapper.vue';
 import type { SettingItem } from './settingsConfig';
@@ -11,26 +11,7 @@ import type { SettingItem } from './settingsConfig';
 defineProps<{ item: SettingItem }>();
 const uiStore = useUiStore();
 const inputRef = ref<HTMLInputElement | null>(null);
-const imageUrl = ref('');
 const isUploading = ref(false);
-let imageRequestId = 0;
-
-watch(
-  () => uiStore.backgroundImageId,
-  async assetId => {
-    const requestId = ++imageRequestId;
-    imageUrl.value = '';
-    if (!assetId) return;
-
-    const url = await getOrLoadAssetUrl(assetId);
-    if (requestId === imageRequestId) imageUrl.value = url ?? '';
-  },
-  { immediate: true }
-);
-
-onUnmounted(() => {
-  imageRequestId++;
-});
 
 const openFilePicker = () => inputRef.value?.click();
 
@@ -83,10 +64,12 @@ const removeBackgroundImage = () => {
 <template>
   <SettingWrapper :item="item">
     <div class="background-image-setting">
-      <div class="background-preview" :class="{ 'is-empty': !imageUrl }">
-        <img v-if="imageUrl" :src="imageUrl" alt="自定义背景预览" />
-        <ImagePlus v-else class="empty-preview-icon" />
-        <span v-if="!imageUrl">尚未选择图片</span>
+      <div class="background-preview">
+        <BackgroundSurface v-if="uiStore.backgroundImageId" />
+        <template v-else>
+          <ImagePlus class="empty-preview-icon" />
+          <span>尚未选择图片</span>
+        </template>
       </div>
       <div class="background-actions">
         <input
@@ -98,13 +81,13 @@ const removeBackgroundImage = () => {
         />
         <button class="background-action primary" :disabled="isUploading" @click="openFilePicker">
           <ImagePlus class="action-icon" />
-          <span>{{ isUploading ? '正在处理…' : imageUrl ? '更换图片' : '上传图片' }}</span>
+          <span>{{ isUploading ? '正在处理…' : uiStore.backgroundImageId ? '更换图片' : '上传图片' }}</span>
         </button>
         <button class="background-action" @click="restoreDefaultBackground">
           <RotateCcw class="action-icon" />
           <span>恢复默认背景</span>
         </button>
-        <button v-if="imageUrl" class="background-action danger" @click="removeBackgroundImage">
+        <button v-if="uiStore.backgroundImageId" class="background-action danger" @click="removeBackgroundImage">
           <Trash2 class="action-icon" />
           <span>移除图片</span>
         </button>
@@ -122,7 +105,9 @@ const removeBackgroundImage = () => {
 }
 
 .background-preview {
+  position: relative;
   display: flex;
+  flex-direction: column;
   width: 150px;
   height: 82px;
   flex: 0 0 auto;
@@ -131,20 +116,10 @@ const removeBackgroundImage = () => {
   overflow: hidden;
   border: 1px solid var(--panel-border);
   border-radius: 10px;
-  background: linear-gradient(135deg, #fff0d3, #e9f6ff 54%, #f0e5ff);
-  color: var(--text-muted);
+  background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end));
+  color: var(--text-secondary);
   font-size: 11px;
   gap: 6px;
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  &.is-empty {
-    flex-direction: column;
-  }
 }
 
 .empty-preview-icon {
