@@ -8,7 +8,11 @@ import {
   GRID_COLUMNS_SETTING,
   MARKDOWN_OUTLINE_EXPANDED_SETTING,
   MIN_NOTE_WIDTH_SETTING,
-  SORT_MODE_SETTING
+  SORT_MODE_SETTING,
+  BACKGROUND_IMAGE_ID_SETTING,
+  BACKGROUND_MODE_SETTING,
+  BACKGROUND_OPACITY_SETTING,
+  BACKGROUND_PALETTE_SETTING
 } from './AppSettingRegistry';
 import { decodeSettingValue, resolveSettingValue } from './SettingDefinition';
 
@@ -65,5 +69,19 @@ describe('AppSettingRegistry 领域设置注册表', () => {
     expect(decodeSettingValue(MARKDOWN_OUTLINE_EXPANDED_SETTING, true)).toBe(true);
     expect(decodeSettingValue(MARKDOWN_OUTLINE_EXPANDED_SETTING, 'invalid')).toBeUndefined();
     expect(resolveSettingValue(MARKDOWN_OUTLINE_EXPANDED_SETTING, 'invalid')).toBe(false);
+  });
+
+  it('外观背景设置拥有安全的默认值和范围校验', () => {
+    expect(BACKGROUND_MODE_SETTING.defaultValue).toBe('video');
+    expect(decodeSettingValue(BACKGROUND_MODE_SETTING, 'custom')).toBe('custom');
+    expect(decodeSettingValue(BACKGROUND_MODE_SETTING, 'invalid')).toBeUndefined();
+    expect(BACKGROUND_IMAGE_ID_SETTING.defaultValue).toBe('');
+    expect(decodeSettingValue(BACKGROUND_IMAGE_ID_SETTING, 'asset-id')).toBe('asset-id');
+    expect(BACKGROUND_OPACITY_SETTING.defaultValue).toBe(28);
+    expect(decodeSettingValue(BACKGROUND_OPACITY_SETTING, '72')).toBe(72);
+    expect(decodeSettingValue(BACKGROUND_OPACITY_SETTING, 101)).toBeUndefined();
+    expect(BACKGROUND_PALETTE_SETTING.defaultValue).toBe('warm');
+    expect(decodeSettingValue(BACKGROUND_PALETTE_SETTING, 'ocean')).toBe('ocean');
+    expect(decodeSettingValue(BACKGROUND_PALETTE_SETTING, 'unknown')).toBeUndefined();
   });
 });

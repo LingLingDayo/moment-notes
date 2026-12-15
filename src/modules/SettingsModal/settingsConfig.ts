@@ -1,5 +1,5 @@
 import { markRaw } from 'vue';
-import { Sun, Moon, Columns, Settings, Database, Info, Keyboard, AppWindow } from '@lucide/vue';
+import { Settings, Database, Info, Keyboard, AppWindow } from '@lucide/vue';
 import {
   DOUBLE_CLICK_NOTE_ACTIONS,
   DOUBLE_CLICK_NOTE_ACTION_SETTING,
@@ -17,7 +17,7 @@ import DataPanel from './DataPanel.vue';
 import AboutPanel from './AboutPanel.vue';
 import ExcludedAppsSetting from './ExcludedAppsSetting/ExcludedAppsSetting.vue';
 import GlobalTriggerSetting from './GlobalTriggerSetting/GlobalTriggerSetting.vue';
-import { NOTE_COLOR_OPTIONS } from './noteColorOptions';
+import { APPEARANCE_SETTINGS_GROUP } from './appearanceGroup';
 
 /** 设置项是否在当前运行形态下可用，完全由领域层设置定义里的 platforms 决定 */
 const availableOnCurrentPlatform = (definition: { platforms?: readonly SettingPlatform[] }) => () =>
@@ -135,51 +135,13 @@ const noteDoubleClickActionOptions: SettingOption[] = DOUBLE_CLICK_NOTE_ACTIONS.
 }));
 
 export const SETTINGS_SCHEMA: SettingGroup[] = [
+  APPEARANCE_SETTINGS_GROUP,
   {
     id: 'general',
     title: '常规偏好设置',
     tabTitle: '常规设置',
     icon: markRaw(Settings),
     items: [
-      {
-        key: 'enabledActionBarButtons',
-        label: '右上角功能按钮管理',
-        type: 'multiselect',
-        desc: '配置要在右上角操作栏中显示的功能按钮。',
-        default: ['theme-toggle', 'sort-select', 'columns-select', 'clear-notes'],
-        controlWidth: '320px',
-        options: [
-          { label: '切换主题', value: 'theme-toggle' },
-          { label: '排序方式', value: 'sort-select' },
-          { label: '列数设置', value: 'columns-select' },
-          { label: '清空分类', value: 'clear-notes' }
-        ]
-      },
-      {
-        key: 'categoryIndependentToolbar',
-        label: '分类独立视图设置',
-        type: 'switch',
-        desc: '开启后，右上角工具栏的排序方式、排序顺序及布局列数设置将仅对当前选中的分类生效，各分类可拥有独立的显示偏好。关闭时全局统一。',
-        default: false
-      },
-      {
-        key: 'isDark',
-        label: '个性化主题',
-        type: 'radio',
-        desc: '设置界面的显示主题。在 uTools 插件模式下，主题将自动根据 uTools 的偏好设置进行贴合与变换。',
-        default: false,
-        options: [
-          { label: '浅色模式', value: false, icon: markRaw(Sun) },
-          { label: '深色模式', value: true, icon: markRaw(Moon) }
-        ]
-      },
-      {
-        key: 'enableHoverAnimation',
-        label: '便签悬浮动画效果',
-        type: 'switch',
-        desc: '控制当鼠标悬停在便签卡片上时，是否显示向上浮动和阴影渐变的动效。',
-        default: true
-      },
       {
         key: DETACHED_EDGE_DOCKING_SETTING.key,
         label: '独立便签贴边自动收起',
@@ -201,61 +163,6 @@ export const SETTINGS_SCHEMA: SettingGroup[] = [
         type: 'switch',
         desc: '开启后，点击便签的删除按钮时将直接删除，不显示确认弹窗。',
         default: false
-      },
-      {
-        key: 'showNoteCount',
-        label: '显示分类便签数',
-        type: 'switch',
-        desc: '控制左侧分类列表中每一项右侧是否显示便签数量。',
-        default: true
-      },
-      {
-        key: 'prefixTagWithHash',
-        label: '标签前显示 # 符号',
-        type: 'switch',
-        desc: '控制在便签卡片上显示标签时，标签文字前面是否自动添加 # 符号。',
-        default: true
-      },
-      {
-        key: 'gridColumns',
-        label: '便签展示列数',
-        type: 'radio',
-        desc: '调整便签卡片在右侧展示区的排列列数。选择“自适应”将根据界面宽度自动计算最合适的排布数量。',
-        default: 'auto',
-        options: [
-          { label: '自适应', value: 'auto', icon: markRaw(Columns) },
-          { label: '1 列', value: 1, icon: markRaw(Columns) },
-          { label: '2 列', value: 2, icon: markRaw(Columns) },
-          { label: '3 列', value: 3, icon: markRaw(Columns) },
-          { label: '4 列', value: 4, icon: markRaw(Columns) }
-        ]
-      },
-      {
-        key: 'minNoteWidth',
-        label: '便签自适应最小宽度',
-        type: 'slider',
-        desc: '在“自适应”展示列数模式下生效，单个便签卡片的最小宽度限制。默认值为 260，允许设置范围为 100 - 1000。',
-        default: 260,
-        controlWidth: '280px',
-        props: {
-          min: 100,
-          max: 1000,
-          step: 5
-        },
-        visible: (store: any) => store.gridColumns === 'auto'
-      },
-      {
-        key: 'noteMaxHeight',
-        label: '便签卡片最大高度',
-        type: 'slider',
-        desc: '限制单个便签卡片在浏览模式下的最大展示高度。超出此限制时内部会自动出现滚动条。',
-        default: 300,
-        controlWidth: '280px',
-        props: {
-          min: 150,
-          max: 600,
-          step: 5
-        }
       },
       {
         key: 'sortMode',
@@ -299,15 +206,6 @@ export const SETTINGS_SCHEMA: SettingGroup[] = [
         }
       },
       {
-        key: 'defaultNoteColor',
-        label: '默认便签颜色',
-        type: 'select',
-        desc: '新建便签或从外部捕获时，默认的卡片背景色。',
-        default: 'random',
-        controlWidth: '240px',
-        options: NOTE_COLOR_OPTIONS
-      },
-      {
         key: 'defaultNoteType',
         label: '新增便签默认格式',
         type: 'select',
@@ -330,13 +228,6 @@ export const SETTINGS_SCHEMA: SettingGroup[] = [
           { label: '卡片编辑', value: 'inline' },
           { label: '全屏编辑', value: 'fullscreen' }
         ]
-      },
-      {
-        key: 'enableImmersiveFullscreen',
-        label: '全屏模式铺满整个窗口',
-        type: 'switch',
-        desc: '开启后，点击便签全屏按钮将铺满整个窗口并移除边框与圆角，而非以居中弹窗形式展示。',
-        default: false
       },
       {
         key: 'startPageMode',

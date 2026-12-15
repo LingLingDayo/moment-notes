@@ -1,0 +1,171 @@
+import { markRaw } from 'vue';
+import { Columns, Image, Moon, Palette, PanelsTopLeft, Sun } from '@lucide/vue';
+import {
+  BACKGROUND_PALETTE_SETTING,
+  BACKGROUND_MODE_SETTING,
+  BACKGROUND_OPACITY_SETTING
+} from '../../domain/settings/AppSettingRegistry';
+import type { SettingGroup } from './settingsConfig';
+import BackgroundImageSetting from './BackgroundImageSetting.vue';
+import { NOTE_COLOR_OPTIONS } from './noteColorOptions';
+
+export const APPEARANCE_SETTINGS_GROUP: SettingGroup = {
+  id: 'appearance',
+  title: '外观',
+  tabTitle: '外观',
+  icon: markRaw(Palette),
+  items: [
+    {
+      key: 'isDark',
+      label: '界面主题',
+      type: 'radio',
+      desc: '切换浅色或深色模式。uTools 插件可选择跟随 uTools 的主题偏好。',
+      default: false,
+      options: [
+        { label: '浅色模式', value: false, icon: markRaw(Sun) },
+        { label: '深色模式', value: true, icon: markRaw(Moon) }
+      ]
+    },
+    {
+      key: BACKGROUND_MODE_SETTING.key,
+      label: '页面背景',
+      type: 'radio',
+      desc: '选择视频同款柔彩背景、经典渐变，或使用自己的图片。',
+      default: BACKGROUND_MODE_SETTING.defaultValue,
+      options: [
+        { label: '视频同款', value: 'video', icon: markRaw(Palette) },
+        { label: '经典渐变', value: 'classic', icon: markRaw(PanelsTopLeft) },
+        { label: '自定义图片', value: 'custom', icon: markRaw(Image) }
+      ]
+    },
+    {
+      key: BACKGROUND_PALETTE_SETTING.key,
+      label: '渐变配色',
+      type: 'radio',
+      desc: '为视频同款柔彩背景选择一组配色。',
+      default: BACKGROUND_PALETTE_SETTING.defaultValue,
+      options: [
+        { label: '暖阳', value: 'warm', color: 'linear-gradient(135deg, #ffe8b6, #f5d6db, #c8dcfa)' },
+        { label: '海风', value: 'ocean', color: 'linear-gradient(135deg, #b9e9f1, #d9f4e4, #c8d9fa)' },
+        { label: '樱花', value: 'blossom', color: 'linear-gradient(135deg, #ffd4dc, #ffe7dd, #e8d5fb)' },
+        { label: '薄荷', value: 'mint', color: 'linear-gradient(135deg, #c5ebd6, #c1e8ef, #f0eac7)' },
+        { label: '薰衣草', value: 'lavender', color: 'linear-gradient(135deg, #d9d1ff, #cde2fb, #f3d7e9)' }
+      ],
+      visible: (store: any) => store.backgroundMode === 'video'
+    },
+    {
+      key: 'backgroundImage',
+      label: '背景图片',
+      type: 'component',
+      desc: '支持 PNG、JPG 和 WebP，图片会自动压缩并适配窗口尺寸。',
+      component: markRaw(BackgroundImageSetting),
+      visible: (store: any) => store.backgroundMode === 'custom'
+    },
+    {
+      key: BACKGROUND_OPACITY_SETTING.key,
+      label: '背景图片透明度',
+      type: 'slider',
+      desc: '降低透明度，让图片更淡；透明度为 0% 时背景图片不可见。',
+      default: BACKGROUND_OPACITY_SETTING.defaultValue,
+      controlWidth: '280px',
+      props: {
+        min: 0,
+        max: 100,
+        step: 1,
+        formatValue: (value: number) => `${value}%`
+      },
+      visible: (store: any) => store.backgroundMode === 'custom'
+    },
+    {
+      key: 'defaultNoteColor',
+      label: '默认便签颜色',
+      type: 'select',
+      desc: '新建便签或从外部捕获时，默认的卡片背景色。',
+      default: 'random',
+      controlWidth: '240px',
+      options: NOTE_COLOR_OPTIONS
+    },
+    {
+      key: 'enabledActionBarButtons',
+      label: '右上角功能按钮管理',
+      type: 'multiselect',
+      desc: '自定义操作栏中显示的按钮。',
+      default: ['theme-toggle', 'sort-select', 'columns-select', 'clear-notes'],
+      controlWidth: '320px',
+      options: [
+        { label: '切换主题', value: 'theme-toggle' },
+        { label: '排序方式', value: 'sort-select' },
+        { label: '列数设置', value: 'columns-select' },
+        { label: '清空分类', value: 'clear-notes' }
+      ]
+    },
+    {
+      key: 'gridColumns',
+      label: '便签展示列数',
+      type: 'radio',
+      desc: '选择便签卡片的排列列数；自适应会根据界面宽度自动调整。',
+      default: 'auto',
+      options: [
+        { label: '自适应', value: 'auto', icon: markRaw(Columns) },
+        { label: '1 列', value: 1, icon: markRaw(Columns) },
+        { label: '2 列', value: 2, icon: markRaw(Columns) },
+        { label: '3 列', value: 3, icon: markRaw(Columns) },
+        { label: '4 列', value: 4, icon: markRaw(Columns) }
+      ]
+    },
+    {
+      key: 'minNoteWidth',
+      label: '便签自适应最小宽度',
+      type: 'slider',
+      desc: '仅在“自适应”展示列数模式下生效。',
+      default: 260,
+      controlWidth: '280px',
+      props: { min: 100, max: 1000, step: 5 },
+      visible: (store: any) => store.gridColumns === 'auto'
+    },
+    {
+      key: 'noteMaxHeight',
+      label: '便签卡片最大高度',
+      type: 'slider',
+      desc: '卡片内容过长时会在便签内滚动。',
+      default: 300,
+      controlWidth: '280px',
+      props: { min: 150, max: 600, step: 5 }
+    },
+    {
+      key: 'enableHoverAnimation',
+      label: '便签悬浮动画',
+      type: 'switch',
+      desc: '控制鼠标悬停时卡片上浮和阴影变化的动效。',
+      default: true
+    },
+    {
+      key: 'enableImmersiveFullscreen',
+      label: '全屏便签铺满窗口',
+      type: 'switch',
+      desc: '全屏显示便签时移除弹窗边框与圆角，铺满应用窗口。',
+      default: false
+    },
+    {
+      key: 'categoryIndependentToolbar',
+      label: '分类独立视图设置',
+      type: 'switch',
+      desc: '为每个分类单独保存排序方式、排序顺序和便签列数。',
+      default: false
+    },
+    {
+      key: 'showNoteCount',
+      label: '显示分类便签数',
+      type: 'switch',
+      desc: '在左侧分类列表中显示每个分类的便签数量。',
+      default: true
+    },
+    {
+      key: 'prefixTagWithHash',
+      label: '标签前显示 # 符号',
+      type: 'switch',
+      desc: '在便签卡片上为标签添加 # 前缀。',
+      default: true
+    }
+  ]
+};

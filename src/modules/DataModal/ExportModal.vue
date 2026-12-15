@@ -162,7 +162,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeyDown));
                 <CheckSquare v-if="includeSettings" class="checkbox-icon checked" />
                 <Square v-else class="checkbox-icon" />
                 <Settings class="option-icon" />
-                <span class="option-label">包含系统与偏好设置 (主题/布局/快捷键等)</span>
+                <span class="option-label">包含系统与偏好设置（含主题、布局、快捷键和自定义背景图片）</span>
               </div>
 
               <div class="option-item" @click="includeTrash = !includeTrash">

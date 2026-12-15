@@ -15,6 +15,10 @@ export const getCurrentSettings = (
 ): AppSettings => {
   return {
     theme: uiStore.isDark ? 'dark' : 'light',
+    backgroundMode: uiStore.backgroundMode,
+    backgroundPalette: uiStore.backgroundPalette,
+    backgroundImageId: uiStore.backgroundImageId,
+    backgroundOpacity: uiStore.backgroundOpacity,
     gridColumns: uiStore.gridColumns,
     minNoteWidth: uiStore.minNoteWidth,
     noteMaxHeight: uiStore.noteMaxHeight,

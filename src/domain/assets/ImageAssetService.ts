@@ -11,6 +11,7 @@ import {
   uint8ArrayToBase64,
   fastBase64ToUint8Array
 } from '../../infrastructure/assets/imageProcessor';
+import type { ImageCompressOptions } from '../../infrastructure/assets/imageProcessor';
 
 export interface ImageAssetExportItem {
   mime: string;
@@ -23,8 +24,11 @@ export class ImageAssetService {
   /**
    * 保存单张图片文件，返回对应的 asset:// URL 和 assetId
    */
-  public async saveImageFile(file: File): Promise<{ assetUrl: string; assetId: string }> {
-    const compressed = await compressImage(file);
+  public async saveImageFile(
+    file: File,
+    options: ImageCompressOptions = {}
+  ): Promise<{ assetUrl: string; assetId: string }> {
+    const compressed = await compressImage(file, options);
     const hash = await calculateSha256(compressed.data);
     const assetId = hash;
 
@@ -43,8 +47,8 @@ export class ImageAssetService {
   /**
    * 查找所有未被任何便签引用的孤儿图片 ID
    */
-  public async findOrphanAssets(notes: Note[]): Promise<string[]> {
-    const referencedIds = new Set<string>();
+  public async findOrphanAssets(notes: Note[], retainedAssetIds: readonly string[] = []): Promise<string[]> {
+    const referencedIds = new Set<string>(retainedAssetIds);
 
     for (const note of notes) {
       if (note.content) {
@@ -60,8 +64,11 @@ export class ImageAssetService {
   /**
    * 清理孤儿图片，释放存储空间
    */
-  public async cleanOrphanAssets(notes: Note[]): Promise<{ cleanedCount: number }> {
-    const orphanIds = await this.findOrphanAssets(notes);
+  public async cleanOrphanAssets(
+    notes: Note[],
+    retainedAssetIds: readonly string[] = []
+  ): Promise<{ cleanedCount: number }> {
+    const orphanIds = await this.findOrphanAssets(notes, retainedAssetIds);
     let cleanedCount = 0;
 
     for (const id of orphanIds) {
@@ -77,9 +84,12 @@ export class ImageAssetService {
   /**
    * 导出指定便签列表中引用的所有图片（Base64 形式）
    */
-  public async exportAssetsForNotes(notes: Note[]): Promise<Record<string, ImageAssetExportItem>> {
+  public async exportAssetsForNotes(
+    notes: Note[],
+    additionalAssetIds: readonly string[] = []
+  ): Promise<Record<string, ImageAssetExportItem>> {
     const assetMap: Record<string, ImageAssetExportItem> = {};
-    const referencedIds = new Set<string>();
+    const referencedIds = new Set<string>(additionalAssetIds);
 
     for (const note of notes) {
       if (note.content) {

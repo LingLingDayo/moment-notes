@@ -136,4 +136,31 @@ describe('uiStore 持久化与规范单测', () => {
     expect(uiStore.enableImmersiveFullscreen).toBe(false);
     expect(globalThis.localStorage.getItem('sticky_notes_enable_immersive_fullscreen')).toBe('false');
   });
+
+  it('背景外观设置能够安全编解码、持久化并通过 loadSettings 恢复', () => {
+    const uiStore = useUiStore();
+    expect(uiStore.backgroundMode).toBe('video');
+    expect(uiStore.backgroundPalette).toBe('warm');
+    expect(uiStore.backgroundImageId).toBe('');
+    expect(uiStore.backgroundOpacity).toBe(28);
+
+    uiStore.setSetting('backgroundMode', 'custom');
+    uiStore.setSetting('backgroundPalette', 'ocean');
+    uiStore.setSetting('backgroundImageId', 'wallpaper-id');
+    uiStore.setSetting('backgroundOpacity', 42);
+    expect(uiStore.backgroundMode).toBe('custom');
+    expect(uiStore.backgroundPalette).toBe('ocean');
+    expect(uiStore.backgroundImageId).toBe('wallpaper-id');
+    expect(uiStore.backgroundOpacity).toBe(42);
+
+    uiStore.setSetting('backgroundOpacity', 120);
+    expect(uiStore.backgroundOpacity).toBe(28);
+
+    uiStore.setBackgroundOpacity(61);
+    uiStore.loadSettings();
+    expect(uiStore.backgroundMode).toBe('custom');
+    expect(uiStore.backgroundPalette).toBe('ocean');
+    expect(uiStore.backgroundImageId).toBe('wallpaper-id');
+    expect(uiStore.backgroundOpacity).toBe(61);
+  });
 });

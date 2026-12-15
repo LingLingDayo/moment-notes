@@ -66,6 +66,8 @@ onUnmounted(() => {
 
 <style lang="scss" scoped>
 .dashboard-layout {
+  position: relative;
+  z-index: 1;
   display: flex;
   width: 100vw;
   height: 100vh;

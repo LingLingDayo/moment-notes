@@ -6,6 +6,7 @@ import {
   importSelectedBackup
 } from './stickyNotesHelpers';
 import { Category, Note, AppSettings, BackupData } from '@type';
+import { imageAssetService } from '../domain/assets/ImageAssetService';
 
 describe('stickyNotesHelpers Data Export & Import', () => {
   const mockCategories: Category[] = [
@@ -90,6 +91,36 @@ describe('stickyNotesHelpers Data Export & Import', () => {
     expect(showToast).toHaveBeenCalled();
   });
 
+  it('导出包含设置时会携带自定义背景图片资产', async () => {
+    const exportAssets = vi.spyOn(imageAssetService, 'exportAssetsForNotes').mockResolvedValue({
+      wallpaper: { mime: 'image/webp', data: 'aGVsbG8=' }
+    });
+    let backupJson = '';
+    const saveTextWithDialog = vi.fn((options: { content: string }) => {
+      backupJson = options.content;
+      return 'success';
+    });
+    vi.stubGlobal('window', { utools: {}, services: { saveTextWithDialog } });
+
+    try {
+      await exportSelectedBackup(
+        mockCategories,
+        mockNotes,
+        { ...mockSettings, backgroundMode: 'custom', backgroundImageId: 'wallpaper' },
+        { categoryIds: ['cat-1'], includeSettings: true, includeTrash: false },
+        vi.fn()
+      );
+
+      const backup = JSON.parse(backupJson) as BackupData;
+      expect(exportAssets).toHaveBeenCalledWith([mockNotes[0]], ['wallpaper']);
+      expect(backup.settings?.backgroundImageId).toBe('wallpaper');
+      expect(backup.assets?.wallpaper).toEqual({ mime: 'image/webp', data: 'aGVsbG8=' });
+    } finally {
+      exportAssets.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('importSelectedBackup 增量合并模式 (merge)', async () => {
     const categoriesRef = { value: [...mockCategories] };
     const notesRef = { value: [mockNotes[0]] };
@@ -136,7 +167,7 @@ describe('stickyNotesHelpers Data Export & Import', () => {
     expect(notesRef.value.length).toBe(2); // note-1, note-4
   });
 
-  it('importSelectedBackup 覆盖已有模式 (overwrite) 并处理 assets', async () => {
+  it('importSelectedBackup 覆盖已有模式并同时导入所选便签与背景图片 assets', async () => {
     const categoriesRef = { value: [...mockCategories] };
     const notesRef = { value: [...mockNotes] };
     const categoryOrderRef = { value: ['all', 'cat-1', 'cat-2'] };
@@ -158,37 +189,58 @@ describe('stickyNotesHelpers Data Export & Import', () => {
           updatedAt: 5000
         }
       ],
+      settings: { backgroundMode: 'custom', backgroundImageId: 'background_asset_id' },
       assets: {
         test_asset_id: {
           mime: 'image/png',
           data: 'iVBORw0KGgo='
+        },
+        background_asset_id: {
+          mime: 'image/webp',
+          data: 'aGVsbG8='
+        },
+        unused_asset_id: {
+          mime: 'image/png',
+          data: 'aGVsbG8='
         }
       }
     };
+    const importAssets = vi.spyOn(imageAssetService, 'importAssets').mockResolvedValue(2);
+    const applySettings = vi.fn();
 
-    const success = await importSelectedBackup(
-      backup,
-      {
-        mode: 'overwrite',
-        categoryIds: ['cat-new'],
-        importUncategorized: false,
-        importSettings: false
-      },
-      categoriesRef,
-      notesRef,
-      categoryOrderRef,
-      vi.fn(),
-      vi.fn(),
-      vi.fn(),
-      showToast
-    );
+    try {
+      const success = await importSelectedBackup(
+        backup,
+        {
+          mode: 'overwrite',
+          categoryIds: ['cat-new'],
+          importUncategorized: false,
+          importSettings: true
+        },
+        categoriesRef,
+        notesRef,
+        categoryOrderRef,
+        vi.fn(),
+        vi.fn(),
+        vi.fn(),
+        showToast,
+        applySettings
+      );
 
-    expect(success).toBe(true);
-    expect(categoriesRef.value).toEqual([
-      { id: 'cat-new', name: '全新分类', createdAt: 5000, parentId: undefined }
-    ]);
-    expect(notesRef.value.length).toBe(1);
-    expect(notesRef.value[0].id).toBe('note-new');
+      expect(success).toBe(true);
+      expect(categoriesRef.value).toEqual([
+        { id: 'cat-new', name: '全新分类', createdAt: 5000, parentId: undefined }
+      ]);
+      expect(notesRef.value.length).toBe(1);
+      expect(notesRef.value[0].id).toBe('note-new');
+      expect(importAssets).toHaveBeenCalledWith({
+        test_asset_id: { mime: 'image/png', data: 'iVBORw0KGgo=' },
+        background_asset_id: { mime: 'image/webp', data: 'aGVsbG8=' }
+      });
+      expect(applySettings).toHaveBeenCalledWith(backup.settings);
+    } finally {
+      importAssets.mockRestore();
+    }
   });
 
   describe('checkAndAutoBackupPreUpdate', () => {

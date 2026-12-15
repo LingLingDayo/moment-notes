@@ -109,4 +109,20 @@ describe('ImageAssetService', () => {
     expect(newRepo.store.has('asset_1')).toBe(true);
     expect(Array.from(newRepo.store.get('asset_1')!.data)).toEqual([10, 20, 30]);
   });
+
+  it('备份和孤儿清理支持保留未被便签引用的背景图片', async () => {
+    await mockRepo.put('background_asset', new Uint8Array([7, 8, 9]), 'image/webp');
+    await mockRepo.put('orphan_asset', new Uint8Array([1, 2, 3]), 'image/png');
+
+    const exported = await service.exportAssetsForNotes([], ['background_asset']);
+    expect(exported.background_asset?.mime).toBe('image/webp');
+
+    const orphans = await service.findOrphanAssets([], ['background_asset']);
+    expect(orphans).toEqual(['orphan_asset']);
+
+    const result = await service.cleanOrphanAssets([], ['background_asset']);
+    expect(result.cleanedCount).toBe(1);
+    expect(mockRepo.store.has('background_asset')).toBe(true);
+    expect(mockRepo.store.has('orphan_asset')).toBe(false);
+  });
 });

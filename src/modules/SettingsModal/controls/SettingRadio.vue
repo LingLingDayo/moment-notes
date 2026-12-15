@@ -31,6 +31,11 @@ const selectOption = (val: any) => {
           :class="{ active: modelValue === option.value }"
           @click="selectOption(option.value)"
         >
+          <span
+            v-if="option.color"
+            class="radio-color-swatch"
+            :style="{ background: option.color }"
+          ></span>
           <component :is="option.icon" v-if="option.icon" class="control-icon" />
           <span>{{ option.label }}</span>
         </button>
@@ -85,5 +90,14 @@ const selectOption = (val: any) => {
     width: 14px;
     height: 14px;
   }
+}
+
+.radio-color-swatch {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 auto;
+  border: 1px solid rgba(100, 116, 139, 0.2);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24);
 }
 </style>

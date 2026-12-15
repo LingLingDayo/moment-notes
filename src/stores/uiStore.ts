@@ -6,6 +6,10 @@ import { eventBus, DomainEvent, ToastPayload } from '../domain/events/DomainEven
 import { settingRepository } from '../infrastructure/storage/SettingRepository';
 import {
   THEME_SETTING,
+  BACKGROUND_IMAGE_ID_SETTING,
+  BACKGROUND_MODE_SETTING,
+  BACKGROUND_OPACITY_SETTING,
+  BACKGROUND_PALETTE_SETTING,
   GRID_COLUMNS_SETTING,
   MIN_NOTE_WIDTH_SETTING,
   NOTE_MAX_HEIGHT_SETTING,
@@ -80,6 +84,10 @@ export const useUiStore = defineStore('uiStore', () => {
   const gridColumns = ref<GridColumns>(settingRepository.get(GRID_COLUMNS_SETTING));
   const minNoteWidth = ref<number>(settingRepository.get(MIN_NOTE_WIDTH_SETTING));
   const noteMaxHeight = ref<number>(settingRepository.get(NOTE_MAX_HEIGHT_SETTING));
+  const backgroundMode = ref(settingRepository.get(BACKGROUND_MODE_SETTING));
+  const backgroundPalette = ref(settingRepository.get(BACKGROUND_PALETTE_SETTING));
+  const backgroundImageId = ref(settingRepository.get(BACKGROUND_IMAGE_ID_SETTING));
+  const backgroundOpacity = ref(settingRepository.get(BACKGROUND_OPACITY_SETTING));
 
   // 分类独立工具栏设置选项状态
   const categoryIndependentToolbar = ref<boolean>(settingRepository.get(CATEGORY_INDEPENDENT_TOOLBAR_SETTING));
@@ -116,6 +124,22 @@ export const useUiStore = defineStore('uiStore', () => {
 
   const setNoteMaxHeight = (val: number) => {
     noteMaxHeight.value = settingRepository.set(NOTE_MAX_HEIGHT_SETTING, val);
+  };
+
+  const setBackgroundMode = (val: 'video' | 'classic' | 'custom') => {
+    backgroundMode.value = settingRepository.set(BACKGROUND_MODE_SETTING, val);
+  };
+
+  const setBackgroundPalette = (val: 'warm' | 'ocean' | 'blossom' | 'mint' | 'lavender') => {
+    backgroundPalette.value = settingRepository.set(BACKGROUND_PALETTE_SETTING, val);
+  };
+
+  const setBackgroundImageId = (val: string) => {
+    backgroundImageId.value = settingRepository.set(BACKGROUND_IMAGE_ID_SETTING, val);
+  };
+
+  const setBackgroundOpacity = (val: number) => {
+    backgroundOpacity.value = settingRepository.set(BACKGROUND_OPACITY_SETTING, val);
   };
 
   // 设置弹窗显示状态
@@ -320,6 +344,10 @@ export const useUiStore = defineStore('uiStore', () => {
     gridColumns.value = settingRepository.get(GRID_COLUMNS_SETTING);
     minNoteWidth.value = settingRepository.get(MIN_NOTE_WIDTH_SETTING);
     noteMaxHeight.value = settingRepository.get(NOTE_MAX_HEIGHT_SETTING);
+    backgroundMode.value = settingRepository.get(BACKGROUND_MODE_SETTING);
+    backgroundPalette.value = settingRepository.get(BACKGROUND_PALETTE_SETTING);
+    backgroundImageId.value = settingRepository.get(BACKGROUND_IMAGE_ID_SETTING);
+    backgroundOpacity.value = settingRepository.get(BACKGROUND_OPACITY_SETTING);
     enabledActionBarButtons.value = settingRepository.get(ENABLED_ACTION_BAR_BUTTONS_SETTING);
     dateFormat.value = settingRepository.get(DATE_FORMAT_SETTING);
     defaultNoteColor.value = settingRepository.get(DEFAULT_NOTE_COLOR_SETTING);
@@ -356,6 +384,18 @@ export const useUiStore = defineStore('uiStore', () => {
         break;
       case 'noteMaxHeight':
         setNoteMaxHeight(val as number);
+        break;
+      case 'backgroundMode':
+        setBackgroundMode(val as 'video' | 'classic' | 'custom');
+        break;
+      case 'backgroundPalette':
+        setBackgroundPalette(val as 'warm' | 'ocean' | 'blossom' | 'mint' | 'lavender');
+        break;
+      case 'backgroundImageId':
+        setBackgroundImageId(val as string);
+        break;
+      case 'backgroundOpacity':
+        setBackgroundOpacity(val as number);
         break;
       case 'enabledActionBarButtons':
         setEnabledActionBarButtons(val as string[]);
@@ -423,8 +463,16 @@ export const useUiStore = defineStore('uiStore', () => {
     showToast,
     gridColumns,
     minNoteWidth,
+    backgroundMode,
+    backgroundPalette,
+    backgroundImageId,
+    backgroundOpacity,
     setGridColumns,
     setMinNoteWidth,
+    setBackgroundMode,
+    setBackgroundPalette,
+    setBackgroundImageId,
+    setBackgroundOpacity,
     showSettings,
     openSettings,
     closeSettings,

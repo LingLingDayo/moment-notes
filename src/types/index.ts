@@ -56,6 +56,10 @@ export interface CategoryViewSetting {
 
 export interface AppSettings {
   theme?: 'dark' | 'light';
+  backgroundMode?: 'video' | 'classic' | 'custom';
+  backgroundPalette?: 'warm' | 'ocean' | 'blossom' | 'mint' | 'lavender';
+  backgroundImageId?: string;
+  backgroundOpacity?: number;
   gridColumns?: 'auto' | 1 | 2 | 3 | 4;
   minNoteWidth?: number;
   noteMaxHeight?: number;

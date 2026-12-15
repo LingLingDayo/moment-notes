@@ -62,7 +62,8 @@ export const exportBackup = async (
   settings: AppSettings,
   showToast: (msg: string, type?: any) => void
 ) => {
-  const assets = await imageAssetService.exportAssetsForNotes(notes);
+  const backgroundAssets = settings.backgroundImageId ? [settings.backgroundImageId] : [];
+  const assets = await imageAssetService.exportAssetsForNotes(notes, backgroundAssets);
   const backupData = createBackupData(categories, notes, settings, undefined, assets);
 
   const jsonStr = JSON.stringify(backupData, null, 2);
@@ -102,7 +103,10 @@ export const exportSelectedBackup = async (
     return selectedCatSet.has('all') || selectedCatSet.has('uncategorized');
   });
 
-  const assets = await imageAssetService.exportAssetsForNotes(filteredNotes);
+  const backgroundAssets = options.includeSettings && settings.backgroundImageId
+    ? [settings.backgroundImageId]
+    : [];
+  const assets = await imageAssetService.exportAssetsForNotes(filteredNotes, backgroundAssets);
   const backupData = createBackupData(
     filteredCategories,
     filteredNotes,
@@ -396,6 +400,9 @@ export const importSelectedBackup = async (
           }
         });
 
+        if (hasSettings && typeof data.settings?.backgroundImageId === 'string') {
+          activeAssetIds.add(data.settings.backgroundImageId);
+        }
         const assetsToImport: Record<string, any> = {};
         for (const [id, item] of Object.entries(data.assets)) {
           if (activeAssetIds.has(id)) {

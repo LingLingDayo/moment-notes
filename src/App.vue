@@ -4,6 +4,7 @@ import { useStickyNotesStore } from '@stores/stickyNotes';
 import { useDesktopStore } from '@stores/desktopStore';
 import { assertUnreachablePlatform, getPlatformCapabilities, getRuntimePlatform } from '@utils/storage';
 import Dashboard from '@views/Dashboard.vue';
+import BackgroundSurface from '@components/BackgroundSurface.vue';
 import ImagePreviewModal from '@components/ImagePreviewModal.vue';
 import NotePreviewModal from '@components/NotePreviewModal.vue';
 import { resolveValidCategoryId } from './domain/category/categoryRules';
@@ -162,6 +163,7 @@ onUnmounted(() => {
 
 <template>
   <div class="app-wrapper" :class="{ 'is-desktop-shell': capabilities.fluentDesktopShell }">
+    <BackgroundSurface />
     <Dashboard />
     <ImagePreviewModal />
     <NotePreviewModal />
@@ -170,6 +172,8 @@ onUnmounted(() => {
 
 <style lang="scss">
 .app-wrapper {
+  position: relative;
+  isolation: isolate;
   width: 100vw;
   height: 100vh;
   overflow: hidden;

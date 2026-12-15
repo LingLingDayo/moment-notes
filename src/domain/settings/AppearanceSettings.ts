@@ -1,0 +1,32 @@
+import { enumSettingCodec, numberSettingCodec, stringSettingCodec, type SettingDefinition } from './SettingDefinition';
+
+export type BackgroundMode = 'video' | 'classic' | 'custom';
+
+export const BACKGROUND_MODE_SETTING: SettingDefinition<'backgroundMode', BackgroundMode> = {
+  key: 'backgroundMode',
+  storageKey: 'sticky_notes_background_mode',
+  defaultValue: 'video',
+  codec: enumSettingCodec(['video', 'classic', 'custom'] as const)
+};
+
+export const BACKGROUND_PALETTE_SETTING: SettingDefinition<'backgroundPalette',
+  'warm' | 'ocean' | 'blossom' | 'mint' | 'lavender'> = {
+    key: 'backgroundPalette',
+    storageKey: 'sticky_notes_background_palette',
+    defaultValue: 'warm',
+    codec: enumSettingCodec(['warm', 'ocean', 'blossom', 'mint', 'lavender'] as const)
+  };
+
+export const BACKGROUND_IMAGE_ID_SETTING: SettingDefinition<'backgroundImageId', string> = {
+  key: 'backgroundImageId',
+  storageKey: 'sticky_notes_background_image_id',
+  defaultValue: '',
+  codec: stringSettingCodec()
+};
+
+export const BACKGROUND_OPACITY_SETTING: SettingDefinition<'backgroundOpacity', number> = {
+  key: 'backgroundOpacity',
+  storageKey: 'sticky_notes_background_opacity',
+  defaultValue: 28,
+  codec: numberSettingCodec({ min: 0, max: 100, integer: true })
+};

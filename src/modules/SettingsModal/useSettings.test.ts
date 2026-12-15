@@ -71,6 +71,51 @@ describe('useSettings 设置项双向绑定 Hook', () => {
     expect(ids.indexOf('data')).toBeGreaterThan(ids.indexOf('desktop'));
   });
 
+  it('外观设置单独成页并收纳视觉相关选项', () => {
+    const appearance = SETTINGS_SCHEMA.find(group => group.id === 'appearance');
+    const general = SETTINGS_SCHEMA.find(group => group.id === 'general');
+    const appearanceKeys = appearance?.items.map(item => item.key) ?? [];
+    const generalKeys = general?.items.map(item => item.key) ?? [];
+
+    expect(appearance?.title).toBe('外观');
+    expect(appearanceKeys).toContain('backgroundMode');
+    const palette = appearance?.items.find(item => item.key === 'backgroundPalette');
+    const paletteOptions = Array.isArray(palette?.options) ? palette.options : [];
+    expect(paletteOptions.map(option => option.value)).toEqual(['warm', 'ocean', 'blossom', 'mint', 'lavender']);
+    expect(paletteOptions.every(option => typeof option.color === 'string')).toBe(true);
+    expect(typeof palette?.visible === 'function' && palette.visible({ backgroundMode: 'video' })).toBe(true);
+    const store = useStickyNotesStore();
+    const uiStore = useUiStore();
+    expect(typeof palette?.visible === 'function' && palette.visible(store)).toBe(true);
+    uiStore.setBackgroundMode('custom');
+    expect(typeof palette?.visible === 'function' && palette.visible(store)).toBe(false);
+    const imageSetting = appearance?.items.find(item => item.key === 'backgroundImage');
+    expect(typeof imageSetting?.visible === 'function' && imageSetting.visible(store)).toBe(true);
+    uiStore.setBackgroundMode('classic');
+    const opacitySetting = appearance?.items.find(item => item.key === 'backgroundOpacity');
+    expect(typeof opacitySetting?.visible === 'function' && opacitySetting.visible(store)).toBe(false);
+    expect(appearanceKeys).toContain('backgroundPalette');
+    expect(appearanceKeys).toContain('backgroundImage');
+    expect(appearanceKeys).toContain('backgroundOpacity');
+    expect(appearanceKeys).toContain('isDark');
+    expect(appearanceKeys).toContain('gridColumns');
+    expect(generalKeys).not.toContain('isDark');
+    expect(generalKeys).not.toContain('defaultNoteColor');
+    expect(generalKeys).not.toContain('gridColumns');
+    expect(generalKeys).not.toContain('showNoteCount');
+    expect(generalKeys).not.toContain('prefixTagWithHash');
+  });
+
+  it('背景图片透明度可从外观页读写到设置仓储', () => {
+    const { getSettingValue } = useSettings();
+    const uiStore = useUiStore();
+    const opacity = getSettingValue('backgroundOpacity');
+
+    opacity.value = 54;
+    expect(uiStore.backgroundOpacity).toBe(54);
+    expect(storage.getItem('sticky_notes_background_opacity')).toBe('54');
+  });
+
   it.each([
     ['electron', { desktop: { platform: 'electron' } }, true],
     ['utools', { utools: {} }, true],

@@ -15,6 +15,8 @@ import { resolveValidCategoryId } from '../domain/category/categoryRules';
 import { commandRegistry } from '../domain/commands/CommandRegistry';
 import { categoryRepository, noteRepository } from '../infrastructure/storage/Repository';
 import { imageAssetService } from '../domain/assets/ImageAssetService';
+import { BACKGROUND_IMAGE_ID_SETTING } from '../domain/settings/AppSettingRegistry';
+import { settingRepository } from '../infrastructure/storage/SettingRepository';
 
 export { COLOR_PRESETS };
 
@@ -28,6 +30,13 @@ export const useStickyNotesStore = defineStore('stickyNotes', () => {
   const notesRef = toRef(noteStore, 'notes');
   const categoryOrderRef = toRef(categoryStore, 'categoryOrder');
   const gridColumnsRef = toRef(uiStore, 'gridColumns');
+  const cleanUnreferencedAssets = () => {
+    const backgroundImageId = settingRepository.get(BACKGROUND_IMAGE_ID_SETTING);
+    return imageAssetService.cleanOrphanAssets(
+      noteStore.allNotes,
+      backgroundImageId ? [backgroundImageId] : []
+    );
+  };
 
   // 记录数据是否完成初始化加载
   const isInitialized = ref(false);
@@ -234,7 +243,7 @@ export const useStickyNotesStore = defineStore('stickyNotes', () => {
 
   const cleanOrphanImages = async (): Promise<number> => {
     try {
-      const res = await imageAssetService.cleanOrphanAssets(noteStore.allNotes);
+      const res = await cleanUnreferencedAssets();
       if (res.cleanedCount > 0) {
         uiStore.showToast(`已成功清理 ${res.cleanedCount} 张未使用的便签图片`, 'success');
       } else {
@@ -250,7 +259,7 @@ export const useStickyNotesStore = defineStore('stickyNotes', () => {
 
   const clearTrash = () => {
     noteStore.clearTrash();
-    imageAssetService.cleanOrphanAssets(noteStore.allNotes).catch((e) => {
+    cleanUnreferencedAssets().catch((e) => {
       console.warn('Auto clean orphan assets after clearTrash failed:', e);
     });
   };
@@ -260,7 +269,7 @@ export const useStickyNotesStore = defineStore('stickyNotes', () => {
     const isPermanent = !!note?.isDeleted;
     noteStore.deleteNote(id);
     if (isPermanent) {
-      imageAssetService.cleanOrphanAssets(noteStore.allNotes).catch((e) => {
+      cleanUnreferencedAssets().catch((e) => {
         console.warn('Auto clean orphan assets after permanent deleteNote failed:', e);
       });
     }
@@ -268,7 +277,7 @@ export const useStickyNotesStore = defineStore('stickyNotes', () => {
 
   const discardNewNote = (id: string) => {
     noteStore.discardNewNote(id);
-    imageAssetService.cleanOrphanAssets(noteStore.allNotes).catch((e) => {
+    cleanUnreferencedAssets().catch((e) => {
       console.warn('Auto clean orphan assets after discardNewNote failed:', e);
     });
   };
@@ -395,6 +404,7 @@ export const useStickyNotesStore = defineStore('stickyNotes', () => {
     setGridColumns: (cols: 'auto' | 1 | 2 | 3 | 4) => uiStore.setGridColumns(cols, noteStore.currentCategoryId),
     setMinNoteWidth: uiStore.setMinNoteWidth,
     setNoteMaxHeight: uiStore.setNoteMaxHeight,
+    backgroundMode: toRef(uiStore, 'backgroundMode'),
     categoryIndependentToolbar: toRef(uiStore, 'categoryIndependentToolbar'),
     setCategoryIndependentToolbar: uiStore.setCategoryIndependentToolbar,
     categoryViewSettings: toRef(uiStore, 'categoryViewSettings'),
