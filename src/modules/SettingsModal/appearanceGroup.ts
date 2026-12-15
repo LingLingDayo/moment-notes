@@ -30,11 +30,11 @@ export const APPEARANCE_SETTINGS_GROUP: SettingGroup = {
       key: BACKGROUND_MODE_SETTING.key,
       label: '页面背景',
       type: 'radio',
-      desc: '选择渐变背景，或上传自己的图片。',
+      desc: '选择简约底色或柔彩渐变，也可以上传自己的图片。',
       default: BACKGROUND_MODE_SETTING.defaultValue,
       options: [
+        { label: '简约底色', value: 'classic', icon: markRaw(PanelsTopLeft) },
         { label: '柔彩渐变', value: 'video', icon: markRaw(Palette) },
-        { label: '经典渐变', value: 'classic', icon: markRaw(PanelsTopLeft) },
         { label: '自定义图片', value: 'custom', icon: markRaw(Image) }
       ]
     },

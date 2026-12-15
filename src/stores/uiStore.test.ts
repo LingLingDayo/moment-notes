@@ -139,7 +139,7 @@ describe('uiStore 持久化与规范单测', () => {
 
   it('背景外观设置能够安全编解码、持久化并通过 loadSettings 恢复', () => {
     const uiStore = useUiStore();
-    expect(uiStore.backgroundMode).toBe('video');
+    expect(uiStore.backgroundMode).toBe('classic');
     expect(uiStore.backgroundPalette).toBe('warm');
     expect(uiStore.backgroundImageId).toBe('');
     expect(uiStore.backgroundOpacity).toBe(28);

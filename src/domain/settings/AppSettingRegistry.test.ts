@@ -72,7 +72,7 @@ describe('AppSettingRegistry 领域设置注册表', () => {
   });
 
   it('外观背景设置拥有安全的默认值和范围校验', () => {
-    expect(BACKGROUND_MODE_SETTING.defaultValue).toBe('video');
+    expect(BACKGROUND_MODE_SETTING.defaultValue).toBe('classic');
     expect(decodeSettingValue(BACKGROUND_MODE_SETTING, 'custom')).toBe('custom');
     expect(decodeSettingValue(BACKGROUND_MODE_SETTING, 'invalid')).toBeUndefined();
     expect(BACKGROUND_IMAGE_ID_SETTING.defaultValue).toBe('');

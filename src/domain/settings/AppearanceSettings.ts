@@ -5,7 +5,7 @@ export type BackgroundMode = 'video' | 'classic' | 'custom';
 export const BACKGROUND_MODE_SETTING: SettingDefinition<'backgroundMode', BackgroundMode> = {
   key: 'backgroundMode',
   storageKey: 'sticky_notes_background_mode',
-  defaultValue: 'video',
+  defaultValue: 'classic',
   codec: enumSettingCodec(['video', 'classic', 'custom'] as const)
 };
 

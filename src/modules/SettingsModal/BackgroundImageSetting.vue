@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { onUnmounted, ref, watch } from 'vue';
 import { ImagePlus, RotateCcw, Trash2 } from '@lucide/vue';
+import { BACKGROUND_MODE_SETTING } from '../../domain/settings/AppSettingRegistry';
 import { imageAssetService } from '../../domain/assets/ImageAssetService';
 import { getOrLoadAssetUrl } from '../../utils/useAssetImages';
 import { useUiStore } from '../../stores/uiStore';
@@ -68,13 +69,13 @@ const applyBackgroundFile = async (event: Event) => {
   }
 };
 
-const restoreVideoBackground = () => {
-  uiStore.setBackgroundMode('video');
+const restoreDefaultBackground = () => {
+  uiStore.setBackgroundMode(BACKGROUND_MODE_SETTING.defaultValue);
 };
 
 const removeBackgroundImage = () => {
   uiStore.setBackgroundImageId('');
-  uiStore.setBackgroundMode('video');
+  restoreDefaultBackground();
   uiStore.showToast('已移除自定义背景图片', 'success');
 };
 </script>
@@ -99,9 +100,9 @@ const removeBackgroundImage = () => {
           <ImagePlus class="action-icon" />
           <span>{{ isUploading ? '正在处理…' : imageUrl ? '更换图片' : '上传图片' }}</span>
         </button>
-        <button class="background-action" @click="restoreVideoBackground">
+        <button class="background-action" @click="restoreDefaultBackground">
           <RotateCcw class="action-icon" />
-          <span>恢复柔彩渐变</span>
+          <span>恢复默认背景</span>
         </button>
         <button v-if="imageUrl" class="background-action danger" @click="removeBackgroundImage">
           <Trash2 class="action-icon" />
