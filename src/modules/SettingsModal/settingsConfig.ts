@@ -135,7 +135,6 @@ const noteDoubleClickActionOptions: SettingOption[] = DOUBLE_CLICK_NOTE_ACTIONS.
 }));
 
 export const SETTINGS_SCHEMA: SettingGroup[] = [
-  APPEARANCE_SETTINGS_GROUP,
   {
     id: 'general',
     title: '常规偏好设置',
@@ -254,6 +253,7 @@ export const SETTINGS_SCHEMA: SettingGroup[] = [
       }
     ]
   },
+  APPEARANCE_SETTINGS_GROUP,
   {
     id: 'shortcuts',
     title: '快捷键与快捷操作',

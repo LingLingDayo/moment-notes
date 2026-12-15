@@ -77,8 +77,13 @@ describe('useSettings 设置项双向绑定 Hook', () => {
     const appearanceKeys = appearance?.items.map(item => item.key) ?? [];
     const generalKeys = general?.items.map(item => item.key) ?? [];
 
-    expect(appearance?.title).toBe('外观');
+    expect(appearance?.title).toBe('外观设置');
+    expect(appearance?.tabTitle).toBe('外观设置');
+    expect(SETTINGS_SCHEMA.slice(0, 2).map(group => group.id)).toEqual(['general', 'appearance']);
     expect(appearanceKeys).toContain('backgroundMode');
+    const backgroundModeSetting = appearance?.items.find(item => item.key === 'backgroundMode');
+    const modes = Array.isArray(backgroundModeSetting?.options) ? backgroundModeSetting.options : [];
+    expect(modes.map(option => option.label)).toEqual(['柔彩渐变', '经典渐变', '自定义图片']);
     const palette = appearance?.items.find(item => item.key === 'backgroundPalette');
     const paletteOptions = Array.isArray(palette?.options) ? palette.options : [];
     expect(paletteOptions.map(option => option.value)).toEqual(['warm', 'ocean', 'blossom', 'mint', 'lavender']);

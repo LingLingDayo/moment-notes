@@ -101,7 +101,7 @@ const removeBackgroundImage = () => {
         </button>
         <button class="background-action" @click="restoreVideoBackground">
           <RotateCcw class="action-icon" />
-          <span>使用视频同款</span>
+          <span>恢复柔彩渐变</span>
         </button>
         <button v-if="imageUrl" class="background-action danger" @click="removeBackgroundImage">
           <Trash2 class="action-icon" />

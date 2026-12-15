@@ -11,8 +11,8 @@ import { NOTE_COLOR_OPTIONS } from './noteColorOptions';
 
 export const APPEARANCE_SETTINGS_GROUP: SettingGroup = {
   id: 'appearance',
-  title: '外观',
-  tabTitle: '外观',
+  title: '外观设置',
+  tabTitle: '外观设置',
   icon: markRaw(Palette),
   items: [
     {
@@ -30,10 +30,10 @@ export const APPEARANCE_SETTINGS_GROUP: SettingGroup = {
       key: BACKGROUND_MODE_SETTING.key,
       label: '页面背景',
       type: 'radio',
-      desc: '选择视频同款柔彩背景、经典渐变，或使用自己的图片。',
+      desc: '选择渐变背景，或上传自己的图片。',
       default: BACKGROUND_MODE_SETTING.defaultValue,
       options: [
-        { label: '视频同款', value: 'video', icon: markRaw(Palette) },
+        { label: '柔彩渐变', value: 'video', icon: markRaw(Palette) },
         { label: '经典渐变', value: 'classic', icon: markRaw(PanelsTopLeft) },
         { label: '自定义图片', value: 'custom', icon: markRaw(Image) }
       ]
@@ -42,7 +42,7 @@ export const APPEARANCE_SETTINGS_GROUP: SettingGroup = {
       key: BACKGROUND_PALETTE_SETTING.key,
       label: '渐变配色',
       type: 'radio',
-      desc: '为视频同款柔彩背景选择一组配色。',
+      desc: '为柔彩渐变背景选择一组配色。',
       default: BACKGROUND_PALETTE_SETTING.defaultValue,
       options: [
         { label: '暖阳', value: 'warm', color: 'linear-gradient(135deg, #ffe8b6, #f5d6db, #c8dcfa)' },
