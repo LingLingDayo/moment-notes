@@ -1,13 +1,22 @@
 import { markRaw } from 'vue';
+import { useUiStore } from '@stores/uiStore';
 import { Columns, Image, Moon, Palette, PanelsTopLeft, Sun } from '@lucide/vue';
 import {
   BACKGROUND_PALETTE_SETTING,
   BACKGROUND_MODE_SETTING,
-  BACKGROUND_OPACITY_SETTING
+  BACKGROUND_OPACITY_SETTING,
+  GRADIENT_OPACITY_SETTING
 } from '../../domain/settings/AppSettingRegistry';
 import type { SettingGroup } from './settingsConfig';
 import BackgroundImageSetting from './BackgroundImageSetting.vue';
 import { NOTE_COLOR_OPTIONS } from './noteColorOptions';
+
+const OPACITY_SLIDER_PROPS = {
+  min: 0,
+  max: 100,
+  step: 1,
+  formatValue: (value: number) => `${value}%`
+};
 
 export const APPEARANCE_SETTINGS_GROUP: SettingGroup = {
   id: 'appearance',
@@ -54,6 +63,19 @@ export const APPEARANCE_SETTINGS_GROUP: SettingGroup = {
       visible: (store: any) => store.backgroundMode === 'video'
     },
     {
+      key: GRADIENT_OPACITY_SETTING.key,
+      label: '渐变透明度',
+      type: 'slider',
+      desc: '数值越低，渐变越淡。调至 0% 时只显示简约底色。',
+      default: GRADIENT_OPACITY_SETTING.defaultValue,
+      controlWidth: '280px',
+      props: {
+        ...OPACITY_SLIDER_PROPS,
+        preview: value => useUiStore().previewGradientOpacity(value)
+      },
+      visible: store => store.backgroundMode === 'video'
+    },
+    {
       key: 'backgroundImage',
       label: '背景图片',
       type: 'component',
@@ -68,12 +90,7 @@ export const APPEARANCE_SETTINGS_GROUP: SettingGroup = {
       desc: '降低透明度，让图片更淡；透明度为 0% 时背景图片不可见。',
       default: BACKGROUND_OPACITY_SETTING.defaultValue,
       controlWidth: '280px',
-      props: {
-        min: 0,
-        max: 100,
-        step: 1,
-        formatValue: (value: number) => `${value}%`
-      },
+      props: OPACITY_SLIDER_PROPS,
       visible: (store: any) => store.backgroundMode === 'custom'
     },
     {

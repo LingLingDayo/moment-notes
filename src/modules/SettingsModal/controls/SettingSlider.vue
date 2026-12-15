@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-import { ref, computed, watch, onUnmounted } from 'vue';
+import { ref, computed, watch, onBeforeUnmount } from 'vue';
 import SettingWrapper from './SettingWrapper.vue';
-import { SettingItem } from '../settingsConfig';
+import type { SettingItem, SliderProps } from '../settingsConfig';
 
 const props = defineProps<{
   modelValue: number;
@@ -12,7 +12,7 @@ const emit = defineEmits<{
   (e: 'update:modelValue', val: number): void;
 }>();
 
-const itemProps = computed(() => (props.item.props as any) || {});
+const itemProps = computed(() => (props.item.props as SliderProps) || {});
 const min = computed(() => (itemProps.value.min !== undefined ? itemProps.value.min : 0));
 const max = computed(() => (itemProps.value.max !== undefined ? itemProps.value.max : 100));
 const step = computed(() => (itemProps.value.step !== undefined ? itemProps.value.step : 1));
@@ -34,21 +34,23 @@ watch(
   }
 );
 
-const emitDebounced = (val: number) => {
-  if (debounceTimer) {
-    clearTimeout(debounceTimer);
-  }
-  debounceTimer = setTimeout(() => {
-    emit('update:modelValue', val);
-    debounceTimer = null;
-  }, 300);
+const commitPending = () => {
+  if (debounceTimer === null) return;
+  clearTimeout(debounceTimer);
+  debounceTimer = null;
+  emit('update:modelValue', localValue.value);
+};
+
+const updateValue = (value: number) => {
+  localValue.value = value;
+  if (debounceTimer !== null) clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(commitPending, 300);
+  itemProps.value.preview?.(value);
 };
 
 const handleInput = (e: Event) => {
   const input = e.target as HTMLInputElement;
-  const val = Number(input.value);
-  localValue.value = val;
-  emitDebounced(val);
+  updateValue(Number(input.value));
 };
 
 const handleWheel = (e: WheelEvent) => {
@@ -63,17 +65,10 @@ const handleWheel = (e: WheelEvent) => {
   if (newVal < min.value) newVal = min.value;
   if (newVal > max.value) newVal = max.value;
 
-  localValue.value = newVal;
-  emitDebounced(newVal);
+  updateValue(newVal);
 };
 
-onUnmounted(() => {
-  if (debounceTimer) {
-    clearTimeout(debounceTimer);
-    emit('update:modelValue', localValue.value);
-    debounceTimer = null;
-  }
-});
+onBeforeUnmount(commitPending);
 </script>
 
 <template>
@@ -89,6 +84,7 @@ onUnmounted(() => {
           class="setting-range-input"
           :data-tooltip="defaultTooltip"
           @input="handleInput"
+          @change="commitPending"
           @wheel.prevent="handleWheel"
         />
         <span class="setting-slider-value">{{ displayValue }}</span>

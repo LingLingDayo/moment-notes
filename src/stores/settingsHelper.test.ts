@@ -19,6 +19,17 @@ describe('settingsHelper', () => {
     setActivePinia(undefined);
   });
 
+  it('备份恢复保留渐变透明度，并忽略旧备份缺失值和越界值', () => {
+    const settings = getCurrentSettings({ gradientOpacity: 35 }, {}, { shortcuts: [] }, {});
+    expect(settings.gradientOpacity).toBe(35);
+    const setSetting = vi.fn();
+    applySettings({ gradientOpacity: settings.gradientOpacity }, { setSetting }, {}, {}, {});
+    expect(setSetting).toHaveBeenCalledWith('gradientOpacity', 35);
+    applySettings({}, { setSetting }, {}, {}, {});
+    applySettings({ gradientOpacity: 101 }, { setSetting }, {}, {}, {});
+    expect(setSetting).toHaveBeenCalledTimes(1);
+  });
+
   it('应通过设置 Codec 应用合法的双击动作', () => {
     const setDoubleClickNoteAction = vi.fn();
 

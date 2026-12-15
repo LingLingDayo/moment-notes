@@ -17,6 +17,7 @@ export const getCurrentSettings = (
     theme: uiStore.isDark ? 'dark' : 'light',
     backgroundMode: uiStore.backgroundMode,
     backgroundPalette: uiStore.backgroundPalette,
+    gradientOpacity: uiStore.gradientOpacity,
     backgroundImageId: uiStore.backgroundImageId,
     backgroundOpacity: uiStore.backgroundOpacity,
     gridColumns: uiStore.gridColumns,

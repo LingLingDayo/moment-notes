@@ -17,6 +17,13 @@ export const BACKGROUND_PALETTE_SETTING: SettingDefinition<'backgroundPalette',
     codec: enumSettingCodec(['warm', 'ocean', 'blossom', 'mint', 'lavender'] as const)
   };
 
+export const GRADIENT_OPACITY_SETTING: SettingDefinition<'gradientOpacity', number> = {
+  key: 'gradientOpacity',
+  storageKey: 'sticky_notes_gradient_opacity',
+  defaultValue: 100,
+  codec: numberSettingCodec({ min: 0, max: 100, integer: true })
+};
+
 export const BACKGROUND_IMAGE_ID_SETTING: SettingDefinition<'backgroundImageId', string> = {
   key: 'backgroundImageId',
   storageKey: 'sticky_notes_background_image_id',

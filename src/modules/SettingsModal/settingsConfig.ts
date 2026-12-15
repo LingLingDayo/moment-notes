@@ -71,6 +71,7 @@ export interface SliderProps {
   step?: number;
   style?: string;
   formatValue?: (value: number) => string;
+  preview?: (value: number) => void;
 }
 
 export type SettingProps = TextInputProps | NumberInputProps | SelectProps | SliderProps;

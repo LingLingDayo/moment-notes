@@ -22,7 +22,10 @@ watch(
 
 const backgroundStyle = computed(() => {
   if (uiStore.backgroundMode === 'video') {
-    return { backgroundImage: `var(--soft-gradient-${uiStore.backgroundPalette})` };
+    return {
+      backgroundImage: `var(--soft-gradient-${uiStore.backgroundPalette})`,
+      opacity: uiStore.gradientOpacity / 100
+    };
   }
   if (uiStore.backgroundMode === 'custom' && imageUrl.value) {
     return {

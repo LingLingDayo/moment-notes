@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 import { useSettings } from './useSettings';
-import { SETTINGS_SCHEMA } from './settingsConfig';
+import { SETTINGS_SCHEMA, type SliderProps } from './settingsConfig';
 import { useStickyNotesStore } from '@stores/stickyNotes';
 import { useUiStore } from '@stores/uiStore';
 import { storage } from '@utils/storage';
@@ -112,6 +112,36 @@ describe('useSettings 设置项双向绑定 Hook', () => {
     expect(generalKeys).not.toContain('gridColumns');
     expect(generalKeys).not.toContain('showNoteCount');
     expect(generalKeys).not.toContain('prefixTagWithHash');
+  });
+
+  it('渐变透明度仅在柔彩渐变模式下显示，并与图片透明度独立保存', () => {
+    const { store, getSettingValue } = useSettings();
+    const appearance = SETTINGS_SCHEMA.find(group => group.id === 'appearance');
+    const slider = appearance?.items.find(item => item.key === 'gradientOpacity');
+    const visible = () => typeof slider?.visible === 'function' && slider.visible(store);
+    const mode = getSettingValue('backgroundMode');
+    const opacity = getSettingValue('gradientOpacity');
+    const imageOpacity = getSettingValue('backgroundOpacity');
+
+    mode.value = 'classic';
+    expect(visible()).toBe(false);
+    mode.value = 'video';
+    expect(visible()).toBe(true);
+    expect(slider?.default).toBe(100);
+    expect(opacity.value).toBe(100);
+    const props = slider?.props as SliderProps;
+    props.preview?.(45);
+    expect(opacity.value).toBe(45);
+    useUiStore().loadSettings();
+    expect(opacity.value).toBe(100);
+    opacity.value = 0;
+    mode.value = 'custom';
+    expect(visible()).toBe(false);
+    imageOpacity.value = 63;
+    mode.value = 'video';
+    useUiStore().loadSettings();
+    expect(opacity.value).toBe(0);
+    expect(imageOpacity.value).toBe(63);
   });
 
   it('背景图片透明度可从外观页读写到设置仓储', () => {

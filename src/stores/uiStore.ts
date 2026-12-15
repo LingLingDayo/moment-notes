@@ -10,6 +10,7 @@ import {
   BACKGROUND_MODE_SETTING,
   BACKGROUND_OPACITY_SETTING,
   BACKGROUND_PALETTE_SETTING,
+  GRADIENT_OPACITY_SETTING,
   GRID_COLUMNS_SETTING,
   MIN_NOTE_WIDTH_SETTING,
   NOTE_MAX_HEIGHT_SETTING,
@@ -86,6 +87,7 @@ export const useUiStore = defineStore('uiStore', () => {
   const noteMaxHeight = ref<number>(settingRepository.get(NOTE_MAX_HEIGHT_SETTING));
   const backgroundMode = ref(settingRepository.get(BACKGROUND_MODE_SETTING));
   const backgroundPalette = ref(settingRepository.get(BACKGROUND_PALETTE_SETTING));
+  const gradientOpacity = ref(settingRepository.get(GRADIENT_OPACITY_SETTING));
   const backgroundImageId = ref(settingRepository.get(BACKGROUND_IMAGE_ID_SETTING));
   const backgroundOpacity = ref(settingRepository.get(BACKGROUND_OPACITY_SETTING));
 
@@ -132,6 +134,11 @@ export const useUiStore = defineStore('uiStore', () => {
 
   const setBackgroundPalette = (val: 'warm' | 'ocean' | 'blossom' | 'mint' | 'lavender') => {
     backgroundPalette.value = settingRepository.set(BACKGROUND_PALETTE_SETTING, val);
+  };
+
+  // 拖动时只预览，松开滑杆或暂停后再由 setSetting 持久化。
+  const previewGradientOpacity = (value: number) => {
+    gradientOpacity.value = value;
   };
 
   const setBackgroundImageId = (val: string) => {
@@ -346,6 +353,7 @@ export const useUiStore = defineStore('uiStore', () => {
     noteMaxHeight.value = settingRepository.get(NOTE_MAX_HEIGHT_SETTING);
     backgroundMode.value = settingRepository.get(BACKGROUND_MODE_SETTING);
     backgroundPalette.value = settingRepository.get(BACKGROUND_PALETTE_SETTING);
+    gradientOpacity.value = settingRepository.get(GRADIENT_OPACITY_SETTING);
     backgroundImageId.value = settingRepository.get(BACKGROUND_IMAGE_ID_SETTING);
     backgroundOpacity.value = settingRepository.get(BACKGROUND_OPACITY_SETTING);
     enabledActionBarButtons.value = settingRepository.get(ENABLED_ACTION_BAR_BUTTONS_SETTING);
@@ -390,6 +398,9 @@ export const useUiStore = defineStore('uiStore', () => {
         break;
       case 'backgroundPalette':
         setBackgroundPalette(val as 'warm' | 'ocean' | 'blossom' | 'mint' | 'lavender');
+        break;
+      case GRADIENT_OPACITY_SETTING.key:
+        gradientOpacity.value = settingRepository.set(GRADIENT_OPACITY_SETTING, val);
         break;
       case 'backgroundImageId':
         setBackgroundImageId(val as string);
@@ -465,6 +476,8 @@ export const useUiStore = defineStore('uiStore', () => {
     minNoteWidth,
     backgroundMode,
     backgroundPalette,
+    gradientOpacity,
+    previewGradientOpacity,
     backgroundImageId,
     backgroundOpacity,
     setGridColumns,
