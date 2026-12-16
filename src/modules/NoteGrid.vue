@@ -1,12 +1,14 @@
 <script lang="ts" setup>
 import { ref, computed, watch, onUnmounted } from 'vue';
 import { useStickyNotesStore } from '@stores/stickyNotes';
+import { useUiStore } from '@stores/uiStore';
 import NoteCard from './NoteCard/NoteCard.vue';
 import { StickyNote, SearchX, Plus } from '@lucide/vue';
 import { useDragAutoScroll } from '@utils/useDragAutoScroll';
 import { useVirtualGrid } from '@utils/useVirtualGrid';
 
 const store = useStickyNotesStore();
+const uiStore = useUiStore();
 
 const containerRef = ref<HTMLElement | null>(null);
 
@@ -27,13 +29,9 @@ onUnmounted(() => {
 });
 
 // 计算出应该应用的列数
-const actualColumns = computed(() => {
-  if (store.gridColumns === 'auto') {
-    return 'auto';
-  }
-  // 固定列数：严格按用户设置，不因容器宽度 / 最小宽度再裁剪
-  return store.gridColumns;
-});
+const actualColumns = computed(() =>
+  uiStore.gridColumns === 'custom' ? uiStore.customGridColumns : uiStore.gridColumns
+);
 
 // 动态网格样式（原生直出模式使用）
 const gridStyle = computed(() => {
@@ -72,7 +70,7 @@ const {
 } = useVirtualGrid({
   items: computed(() => store.filteredNotes),
   containerRef,
-  gridColumns: computed(() => store.gridColumns),
+  gridColumns: actualColumns,
   minItemWidth: computed(() => store.minNoteWidth || 260),
   estimatedItemHeight: computed(() => {
     return 230;

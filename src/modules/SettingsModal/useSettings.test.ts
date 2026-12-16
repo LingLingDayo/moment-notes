@@ -6,6 +6,8 @@ import { useStickyNotesStore } from '@stores/stickyNotes';
 import { useUiStore } from '@stores/uiStore';
 import { storage } from '@utils/storage';
 import {
+  CUSTOM_GRID_COLUMNS_SETTING,
+  GRID_COLUMNS_SETTING,
   DETACHED_EDGE_DOCKING_SETTING,
   ENABLE_AUTO_COPY_SELECTION_SETTING,
   NOTE_HEADER_ACTIONS_MODE_SETTING
@@ -73,6 +75,31 @@ describe('useSettings 设置项双向绑定 Hook', () => {
     const ids = SETTINGS_SCHEMA.map(group => group.id);
     expect(ids.indexOf('data')).toBe(ids.indexOf('about') - 1);
     expect(ids.indexOf('data')).toBeGreaterThan(ids.indexOf('desktop'));
+  });
+
+  it('自定义列数仅在自定义模式下显示，切换预设不会清除自定义值', () => {
+    const { store, getSettingValue } = useSettings();
+    const appearance = SETTINGS_SCHEMA.find(group => group.id === 'appearance');
+    const modeItem = appearance?.items.find(item => item.key === GRID_COLUMNS_SETTING.key);
+    const slider = appearance?.items.find(item => item.key === CUSTOM_GRID_COLUMNS_SETTING.key);
+    const mode = getSettingValue(GRID_COLUMNS_SETTING.key);
+    const custom = getSettingValue(CUSTOM_GRID_COLUMNS_SETTING.key);
+    const isVisible = () => typeof slider?.visible === 'function' && slider.visible(store);
+
+    expect(modeItem?.options).toEqual(expect.arrayContaining([{ label: '自定义', value: 'custom' }]));
+    expect(slider?.props).toMatchObject({ min: 1, max: 12, step: 1 });
+    mode.value = 'auto';
+    expect(isVisible()).toBe(false);
+    mode.value = 'custom';
+    expect(isVisible()).toBe(true);
+    custom.value = 8;
+    mode.value = 3;
+    expect(isVisible()).toBe(false);
+    mode.value = 'custom';
+    useUiStore().loadSettings();
+    expect(mode.value).toBe('custom');
+    expect(custom.value).toBe(8);
+    expect(storage.getItem(CUSTOM_GRID_COLUMNS_SETTING.storageKey)).toBe('8');
   });
 
   it('外观设置单独成页并收纳视觉相关选项', () => {

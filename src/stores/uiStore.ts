@@ -4,6 +4,7 @@ import { assertUnreachablePlatform, getRuntimePlatform, storage, type RuntimePla
 import { NoteType, CategoryViewSetting, BackupData, DoubleClickNoteAction } from '@type';
 import { eventBus, DomainEvent, ToastPayload } from '../domain/events/DomainEventBus';
 import { settingRepository } from '../infrastructure/storage/SettingRepository';
+import { useGridColumnSettings } from './useGridColumnSettings';
 import {
   THEME_SETTING,
   BACKGROUND_IMAGE_ID_SETTING,
@@ -12,6 +13,7 @@ import {
   BACKGROUND_PALETTE_SETTING,
   GRADIENT_OPACITY_SETTING,
   GRID_COLUMNS_SETTING,
+  CUSTOM_GRID_COLUMNS_SETTING,
   MIN_NOTE_WIDTH_SETTING,
   NOTE_MAX_HEIGHT_SETTING,
   ENABLED_ACTION_BAR_BUTTONS_SETTING,
@@ -32,8 +34,7 @@ import {
   ENABLE_IMMERSIVE_FULLSCREEN_SETTING,
   MARKDOWN_OUTLINE_EXPANDED_SETTING,
   CATEGORY_INDEPENDENT_TOOLBAR_SETTING,
-  CATEGORY_VIEW_SETTINGS_SETTING,
-  GridColumns
+  CATEGORY_VIEW_SETTINGS_SETTING
 } from '../domain/settings/AppSettingRegistry';
 
 export const useUiStore = defineStore('uiStore', () => {
@@ -83,7 +84,6 @@ export const useUiStore = defineStore('uiStore', () => {
     }
   });
 
-  const gridColumns = ref<GridColumns>(settingRepository.get(GRID_COLUMNS_SETTING));
   const minNoteWidth = ref<number>(settingRepository.get(MIN_NOTE_WIDTH_SETTING));
   const noteMaxHeight = ref<number>(settingRepository.get(NOTE_MAX_HEIGHT_SETTING));
   const backgroundMode = ref(settingRepository.get(BACKGROUND_MODE_SETTING));
@@ -114,12 +114,10 @@ export const useUiStore = defineStore('uiStore', () => {
     saveCategoryViewSettings();
   };
 
-  const setGridColumns = (cols: GridColumns, categoryId?: string) => {
-    gridColumns.value = settingRepository.set(GRID_COLUMNS_SETTING, cols);
-    if (categoryIndependentToolbar.value && categoryId) {
-      updateCategoryViewSetting(categoryId, { gridColumns: cols });
-    }
-  };
+  const { gridColumns, customGridColumns, setGridColumns, setCustomGridColumns, applyCategoryGridSettings } =
+    useGridColumnSettings((categoryId, patch) => {
+      if (categoryIndependentToolbar.value) updateCategoryViewSetting(categoryId, patch);
+    });
 
   const setMinNoteWidth = (val: number) => {
     minNoteWidth.value = settingRepository.set(MIN_NOTE_WIDTH_SETTING, val);
@@ -351,7 +349,7 @@ export const useUiStore = defineStore('uiStore', () => {
   };
 
   const loadSettings = () => {
-    gridColumns.value = settingRepository.get(GRID_COLUMNS_SETTING);
+    applyCategoryGridSettings();
     minNoteWidth.value = settingRepository.get(MIN_NOTE_WIDTH_SETTING);
     noteMaxHeight.value = settingRepository.get(NOTE_MAX_HEIGHT_SETTING);
     backgroundMode.value = settingRepository.get(BACKGROUND_MODE_SETTING);
@@ -380,7 +378,7 @@ export const useUiStore = defineStore('uiStore', () => {
     categoryViewSettings.value = settingRepository.get(CATEGORY_VIEW_SETTINGS_SETTING);
   };
 
-  const setSetting = (key: string, val: unknown) => {
+  const setSetting = (key: string, val: unknown, categoryId?: string) => {
     switch (key) {
       case 'isDark':
         if (isDark.value !== val) toggleTheme();
@@ -388,8 +386,11 @@ export const useUiStore = defineStore('uiStore', () => {
       case 'theme':
         if ((isDark.value ? 'dark' : 'light') !== val) toggleTheme();
         break;
-      case 'gridColumns':
-        setGridColumns(val as GridColumns);
+      case GRID_COLUMNS_SETTING.key:
+        setGridColumns(val, categoryId);
+        break;
+      case CUSTOM_GRID_COLUMNS_SETTING.key:
+        setCustomGridColumns(val, categoryId);
         break;
       case 'minNoteWidth':
         setMinNoteWidth(val as number);
@@ -480,6 +481,8 @@ export const useUiStore = defineStore('uiStore', () => {
     toastPosition,
     showToast,
     gridColumns,
+    customGridColumns,
+    applyCategoryGridSettings,
     minNoteWidth,
     backgroundMode,
     backgroundPalette,

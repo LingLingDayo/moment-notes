@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
+import { useNoteStore } from './noteStore';
 import { useUiStore } from './uiStore';
 
 describe('uiStore 持久化与规范单测', () => {
@@ -135,6 +136,26 @@ describe('uiStore 持久化与规范单测', () => {
     uiStore.setEnableImmersiveFullscreen(false);
     expect(uiStore.enableImmersiveFullscreen).toBe(false);
     expect(globalThis.localStorage.getItem('sticky_notes_enable_immersive_fullscreen')).toBe('false');
+  });
+
+  it('分类独立视图分别恢复已选模式和自定义列数', () => {
+    const uiStore = useUiStore();
+    const noteStore = useNoteStore();
+    uiStore.setCategoryIndependentToolbar(true);
+    for (const [category, columns] of [['work', 7], ['ideas', 10]] as const) {
+      uiStore.setSetting('gridColumns', 'custom', category);
+      uiStore.setSetting('customGridColumns', columns, category);
+    }
+
+    uiStore.loadSettings();
+    noteStore.applyCategoryViewSettings('work');
+    expect(uiStore.gridColumns).toBe('custom');
+    expect(uiStore.customGridColumns).toBe(7);
+    uiStore.setSetting('customGridColumns', '2.5', 'work');
+    expect(uiStore.categoryViewSettings.work?.customGridColumns).toBe(7);
+    noteStore.applyCategoryViewSettings('ideas');
+    expect(uiStore.gridColumns).toBe('custom');
+    expect(uiStore.customGridColumns).toBe(10);
   });
 
   it('背景外观设置能够安全编解码、持久化并通过 loadSettings 恢复', () => {

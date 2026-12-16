@@ -19,6 +19,16 @@ describe('settingsHelper', () => {
     setActivePinia(undefined);
   });
 
+  it('备份恢复保留自定义列数及对应模式', () => {
+    const settings = getCurrentSettings({ gridColumns: 'custom', customGridColumns: 9 }, {}, { shortcuts: [] }, {});
+    expect(settings).toMatchObject({ gridColumns: 'custom', customGridColumns: 9 });
+
+    const setSetting = vi.fn();
+    applySettings({ gridColumns: settings.gridColumns, customGridColumns: settings.customGridColumns },
+      { setSetting }, {}, {}, {});
+    expect(setSetting.mock.calls).toEqual([['gridColumns', 'custom'], ['customGridColumns', 9]]);
+  });
+
   it('备份恢复保留渐变透明度，并忽略旧备份缺失值和越界值', () => {
     const settings = getCurrentSettings({ gradientOpacity: 35 }, {}, { shortcuts: [] }, {});
     expect(settings.gradientOpacity).toBe(35);

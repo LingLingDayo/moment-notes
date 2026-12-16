@@ -6,6 +6,10 @@ import {
   BACKGROUND_MODE_SETTING,
   BACKGROUND_OPACITY_SETTING,
   GRADIENT_OPACITY_SETTING,
+  CUSTOM_GRID_COLUMNS_SETTING,
+  CUSTOM_GRID_COLUMN_LIMITS,
+  GRID_COLUMNS_SETTING,
+  GRID_COLUMN_PRESETS,
   NOTE_HEADER_ACTIONS_MODE_SETTING
 } from '../../domain/settings/AppSettingRegistry';
 import type { SettingGroup } from './settingsConfig';
@@ -118,18 +122,30 @@ export const APPEARANCE_SETTINGS_GROUP: SettingGroup = {
       ]
     },
     {
-      key: 'gridColumns',
+      key: GRID_COLUMNS_SETTING.key,
       label: '便签展示列数',
       type: 'radio',
       desc: '选择便签卡片的排列列数；自适应会根据界面宽度自动调整。',
-      default: 'auto',
+      default: GRID_COLUMNS_SETTING.defaultValue,
       options: [
         { label: '自适应', value: 'auto', icon: markRaw(Columns) },
-        { label: '1 列', value: 1, icon: markRaw(Columns) },
-        { label: '2 列', value: 2, icon: markRaw(Columns) },
-        { label: '3 列', value: 3, icon: markRaw(Columns) },
-        { label: '4 列', value: 4, icon: markRaw(Columns) }
+        ...GRID_COLUMN_PRESETS.map(value => ({ label: `${value} 列`, value, icon: markRaw(Columns) })),
+        { label: '自定义', value: 'custom' }
       ]
+    },
+    {
+      key: CUSTOM_GRID_COLUMNS_SETTING.key,
+      label: '自定义列数',
+      type: 'slider',
+      desc: `可选 ${CUSTOM_GRID_COLUMN_LIMITS.min}～${CUSTOM_GRID_COLUMN_LIMITS.max} 列。列数越多，卡片越窄。`,
+      default: CUSTOM_GRID_COLUMNS_SETTING.defaultValue,
+      controlWidth: '280px',
+      props: {
+        ...CUSTOM_GRID_COLUMN_LIMITS,
+        step: 1,
+        formatValue: (value: number) => `${value} 列`
+      },
+      visible: store => store.gridColumns === 'custom'
     },
     {
       key: 'minNoteWidth',

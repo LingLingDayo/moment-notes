@@ -1,8 +1,11 @@
 <script lang="ts" setup>
 import { useStickyNotesStore } from '@stores/stickyNotes';
+import { useUiStore } from '@stores/uiStore';
+import { GRID_COLUMN_PRESETS, type GridColumns } from '../../domain/settings/AppSettingRegistry';
 import { LayoutGrid } from '@lucide/vue';
 
 const store = useStickyNotesStore();
+const uiStore = useUiStore();
 
 defineProps<{
   isOpen: boolean;
@@ -14,11 +17,12 @@ const emit = defineEmits<{
 }>();
 
 // 切换列数
-const changeGridColumns = (cols: 'auto' | 1 | 2 | 3 | 4) => {
+const changeGridColumns = (cols: GridColumns) => {
   store.setGridColumns(cols);
   emit('close');
 
-  const label = cols === 'auto' ? '自动' : `${cols} 列`;
+  const count = cols === 'custom' ? uiStore.customGridColumns : cols;
+  const label = count === 'auto' ? '自动' : `${count} 列`;
   store.showToast(`已强制设置卡片列数为：${label}`, 'success');
 };
 </script>
@@ -51,14 +55,23 @@ const changeGridColumns = (cols: 'auto' | 1 | 2 | 3 | 4) => {
 
         <!-- 1-4 列：固定列数始终可选，在容器宽度内等分，不设最小宽度门槛 -->
         <button
-          v-for="cols in [1, 2, 3, 4]"
+          v-for="cols in GRID_COLUMN_PRESETS"
           :key="cols"
           class="columns-item"
           :class="{ active: store.gridColumns === cols }"
-          @click="changeGridColumns(cols as 1 | 2 | 3 | 4)"
+          @click="changeGridColumns(cols)"
         >
           <span class="columns-item-icon">📊</span>
           <span>{{ cols }} 列布局</span>
+        </button>
+
+        <button
+          class="columns-item"
+          :class="{ active: store.gridColumns === 'custom' }"
+          @click="changeGridColumns('custom')"
+        >
+          <span class="columns-item-icon">📊</span>
+          <span>自定义 · {{ uiStore.customGridColumns }} 列</span>
         </button>
       </div>
     </div>

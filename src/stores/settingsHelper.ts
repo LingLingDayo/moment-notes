@@ -21,6 +21,7 @@ export const getCurrentSettings = (
     backgroundImageId: uiStore.backgroundImageId,
     backgroundOpacity: uiStore.backgroundOpacity,
     gridColumns: uiStore.gridColumns,
+    customGridColumns: uiStore.customGridColumns,
     minNoteWidth: uiStore.minNoteWidth,
     noteMaxHeight: uiStore.noteMaxHeight,
     enabledActionBarButtons: uiStore.enabledActionBarButtons,

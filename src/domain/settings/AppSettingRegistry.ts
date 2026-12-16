@@ -7,6 +7,7 @@ import {
   enumSettingCodec,
   jsonSettingCodec,
   gridColumnsSettingCodec,
+  customGridColumnsSettingCodec,
   GridColumns
 } from './SettingDefinition';
 import {
@@ -60,6 +61,13 @@ export const GRID_COLUMNS_SETTING: SettingDefinition<'gridColumns', GridColumns>
   storageKey: 'sticky_notes_grid_columns',
   defaultValue: 'auto',
   codec: gridColumnsSettingCodec
+};
+
+export const CUSTOM_GRID_COLUMNS_SETTING: SettingDefinition<'customGridColumns', number> = {
+  key: 'customGridColumns',
+  storageKey: 'sticky_notes_custom_grid_columns',
+  defaultValue: 5,
+  codec: customGridColumnsSettingCodec
 };
 
 export const MIN_NOTE_WIDTH_SETTING: SettingDefinition<'minNoteWidth', number> = {
@@ -219,6 +227,7 @@ export const APP_SETTING_DEFINITIONS = [
   BACKGROUND_IMAGE_ID_SETTING,
   BACKGROUND_OPACITY_SETTING,
   GRID_COLUMNS_SETTING,
+  CUSTOM_GRID_COLUMNS_SETTING,
   MIN_NOTE_WIDTH_SETTING,
   NOTE_MAX_HEIGHT_SETTING,
   ENABLED_ACTION_BAR_BUTTONS_SETTING,

@@ -1,5 +1,6 @@
 import type { ExcludedAppRule } from '../domain/desktop/ExcludedApp';
 import type { GlobalTrigger } from '../domain/desktop/GlobalTrigger';
+import type { GridColumns } from '../domain/settings/SettingDefinition';
 import type { NoteHeaderActionsMode } from '../domain/settings/AppearanceSettings';
 import type { DoubleClickNoteAction } from '../domain/noteInteractions/DoubleClickNoteActionRegistry';
 
@@ -52,7 +53,8 @@ export interface NoteColorPreset {
 export interface CategoryViewSetting {
   sortMode?: SortMode;
   sortOrder?: SortOrder;
-  gridColumns?: 'auto' | 1 | 2 | 3 | 4;
+  gridColumns?: GridColumns;
+  customGridColumns?: number;
 }
 
 export interface AppSettings {
@@ -62,7 +64,8 @@ export interface AppSettings {
   gradientOpacity?: number;
   backgroundImageId?: string;
   backgroundOpacity?: number;
-  gridColumns?: 'auto' | 1 | 2 | 3 | 4;
+  gridColumns?: GridColumns;
+  customGridColumns?: number;
   minNoteWidth?: number;
   noteMaxHeight?: number;
   enabledActionBarButtons?: string[];

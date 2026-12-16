@@ -6,6 +6,7 @@ import {
   ENABLE_AUTO_COPY_SELECTION_SETTING,
   CTRL_DOUBLE_CLICK_NOTE_ACTION_SETTING,
   GRID_COLUMNS_SETTING,
+  CUSTOM_GRID_COLUMNS_SETTING,
   MARKDOWN_OUTLINE_EXPANDED_SETTING,
   MIN_NOTE_WIDTH_SETTING,
   SORT_MODE_SETTING,
@@ -44,11 +45,21 @@ describe('AppSettingRegistry 领域设置注册表', () => {
     expect(resolveSettingValue(ENABLE_AUTO_COPY_SELECTION_SETTING, 'invalid')).toBe(true);
   });
 
-  it('GRID_COLUMNS_SETTING 支持 auto 与数字 1..4', () => {
+  it('GRID_COLUMNS_SETTING 兼容已有列数和自定义模式', () => {
     expect(decodeSettingValue(GRID_COLUMNS_SETTING, 'auto')).toBe('auto');
     expect(decodeSettingValue(GRID_COLUMNS_SETTING, '3')).toBe(3);
     expect(decodeSettingValue(GRID_COLUMNS_SETTING, 2)).toBe(2);
+    expect(decodeSettingValue(GRID_COLUMNS_SETTING, 'custom')).toBe('custom');
     expect(decodeSettingValue(GRID_COLUMNS_SETTING, 5)).toBeUndefined();
+    expect(decodeSettingValue(GRID_COLUMNS_SETTING, '3abc')).toBeUndefined();
+  });
+
+  it('自定义列数只接受 1～12 的整数', () => {
+    expect(decodeSettingValue(CUSTOM_GRID_COLUMNS_SETTING, 1)).toBe(1);
+    expect(decodeSettingValue(CUSTOM_GRID_COLUMNS_SETTING, '12')).toBe(12);
+    for (const invalid of [0, 13, 2.5, '2.5', '4px', '']) {
+      expect(decodeSettingValue(CUSTOM_GRID_COLUMNS_SETTING, invalid)).toBeUndefined();
+    }
   });
 
   it('MIN_NOTE_WIDTH_SETTING 范围约束与数字解码', () => {

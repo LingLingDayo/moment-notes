@@ -45,6 +45,19 @@ describe('useVirtualGrid 虚拟网格 Hook 单元测试', () => {
     expect(rows.value[0].items.length).toBe(3);
   });
 
+  it('虚拟网格按自定义列数划分，不再限制为最多 6 列', () => {
+    const { isVirtualGrid, rows, rowGridStyle } = useVirtualGrid({
+      items: ref(Array.from({ length: 25 }, (_, id) => ({ id }))),
+      containerRef: ref(null),
+      gridColumns: ref(12),
+      minItemWidth: ref(260)
+    });
+
+    expect(isVirtualGrid.value).toBe(true);
+    expect(rows.value.map(row => row.items.length)).toEqual([12, 12, 1]);
+    expect(rowGridStyle.value.gridTemplateColumns).toBe('repeat(12, minmax(0, 1fr))');
+  });
+
   it('总虚拟高度计算应准确反映行数、预估行高与行间距', () => {
     const items = ref(Array.from({ length: 10 }, (_, i) => ({ id: String(i) })));
     const containerRef = ref<HTMLElement | null>(null);

@@ -1,4 +1,5 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount, Ref, ComputedRef, triggerRef, getCurrentInstance } from 'vue';
+import { customGridColumnsSettingCodec } from '../domain/settings/SettingDefinition';
 
 export interface VirtualGridRow<T> {
   rowIndex: number;
@@ -65,7 +66,7 @@ export function useVirtualGrid<T extends { id?: string | number }>(options: UseV
   // 动态计算出的实际有效列数
   const effectiveCols = computed(() => {
     if (gridColumns.value !== 'auto') {
-      return Math.max(1, Math.min(6, Number(gridColumns.value) || 1));
+      return customGridColumnsSettingCodec.decode(gridColumns.value) ?? 1;
     }
     const minW = Math.max(100, Math.min(1000, minItemWidth.value || 260));
     const g = effectiveGap.value;

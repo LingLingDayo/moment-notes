@@ -62,7 +62,7 @@ export function useSettings() {
           noteStore.setSortOrder(val);
           return;
         }
-        uiStore.setSetting(key, val);
+        uiStore.setSetting(key, val, noteStore.currentCategoryId);
       }
     });
   };

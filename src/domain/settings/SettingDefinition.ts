@@ -105,16 +105,31 @@ export const jsonSettingCodec = <T>(validator: (val: unknown) => val is T): Sett
   encode: (value: T) => JSON.stringify(value)
 });
 
-export type GridColumns = 'auto' | 1 | 2 | 3 | 4;
+export const GRID_COLUMN_PRESETS = [1, 2, 3, 4] as const;
+export const CUSTOM_GRID_COLUMN_LIMITS = { min: 1, max: 12 } as const;
+
+export type GridColumns = 'auto' | 'custom' | (typeof GRID_COLUMN_PRESETS)[number];
+
+const decodeInteger = (value: unknown): number | undefined => {
+  const number = typeof value === 'string' && /^\d+$/.test(value.trim()) ? Number(value) : value;
+  return typeof number === 'number' && Number.isInteger(number) ? number : undefined;
+};
 
 export const gridColumnsSettingCodec: SettingCodec<GridColumns> = {
-  decode: (value: unknown): GridColumns | undefined => {
-    if (value === 'auto') return 'auto';
-    const num = typeof value === 'number' ? value : typeof value === 'string' ? parseInt(value, 10) : NaN;
-    if ([1, 2, 3, 4].includes(num)) {
-      return num as 1 | 2 | 3 | 4;
-    }
-    return undefined;
+  decode: value => {
+    if (value === 'auto' || value === 'custom') return value;
+    const columns = decodeInteger(value);
+    return GRID_COLUMN_PRESETS.find(preset => preset === columns);
   },
-  encode: (value: GridColumns) => String(value)
+  encode: String
+};
+
+export const customGridColumnsSettingCodec: SettingCodec<number> = {
+  decode: value => {
+    const columns = decodeInteger(value);
+    return columns !== undefined && columns >= CUSTOM_GRID_COLUMN_LIMITS.min && columns <= CUSTOM_GRID_COLUMN_LIMITS.max
+      ? columns
+      : undefined;
+  },
+  encode: String
 };

@@ -82,10 +82,8 @@ export const useNoteStore = defineStore('noteStore', () => {
       if (setting.sortOrder) {
         sortOrder.value = setting.sortOrder;
       }
-      if (setting.gridColumns) {
-        uiStore.gridColumns = setting.gridColumns;
-      }
     }
+    uiStore.applyCategoryGridSettings(setting);
   };
 
   watch(currentCategoryId, (newId) => {

@@ -15,7 +15,7 @@ import { resolveValidCategoryId } from '../domain/category/categoryRules';
 import { commandRegistry } from '../domain/commands/CommandRegistry';
 import { categoryRepository, noteRepository } from '../infrastructure/storage/Repository';
 import { imageAssetService } from '../domain/assets/ImageAssetService';
-import { BACKGROUND_IMAGE_ID_SETTING } from '../domain/settings/AppSettingRegistry';
+import { BACKGROUND_IMAGE_ID_SETTING, type GridColumns } from '../domain/settings/AppSettingRegistry';
 import { settingRepository } from '../infrastructure/storage/SettingRepository';
 
 export { COLOR_PRESETS };
@@ -98,6 +98,7 @@ export const useStickyNotesStore = defineStore('stickyNotes', () => {
         noteStore.currentCategoryId = resolveValidCategoryId(lastCategoryId, categoryStore.categories, 'all');
       }
 
+      noteStore.applyCategoryViewSettings(noteStore.currentCategoryId);
       noteStore.loadNotesForCurrentCategory(true);
       isInitialized.value = true;
 
@@ -401,7 +402,7 @@ export const useStickyNotesStore = defineStore('stickyNotes', () => {
     gridColumns: gridColumnsRef,
     minNoteWidth: toRef(uiStore, 'minNoteWidth'),
     noteMaxHeight: toRef(uiStore, 'noteMaxHeight'),
-    setGridColumns: (cols: 'auto' | 1 | 2 | 3 | 4) => uiStore.setGridColumns(cols, noteStore.currentCategoryId),
+    setGridColumns: (cols: GridColumns) => uiStore.setGridColumns(cols, noteStore.currentCategoryId),
     setMinNoteWidth: uiStore.setMinNoteWidth,
     setNoteMaxHeight: uiStore.setNoteMaxHeight,
     backgroundMode: toRef(uiStore, 'backgroundMode'),
