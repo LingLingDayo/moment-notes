@@ -20,7 +20,7 @@ export const BACKGROUND_PALETTE_SETTING: SettingDefinition<'backgroundPalette',
 export const GRADIENT_OPACITY_SETTING: SettingDefinition<'gradientOpacity', number> = {
   key: 'gradientOpacity',
   storageKey: 'sticky_notes_gradient_opacity',
-  defaultValue: 100,
+  defaultValue: 50,
   codec: numberSettingCodec({ min: 0, max: 100, integer: true })
 };
 

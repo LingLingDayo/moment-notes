@@ -127,13 +127,13 @@ describe('useSettings 设置项双向绑定 Hook', () => {
     expect(visible()).toBe(false);
     mode.value = 'video';
     expect(visible()).toBe(true);
-    expect(slider?.default).toBe(100);
-    expect(opacity.value).toBe(100);
+    expect(slider?.default).toBe(50);
+    expect(opacity.value).toBe(50);
     const props = slider?.props as SliderProps;
     props.preview?.(45);
     expect(opacity.value).toBe(45);
     useUiStore().loadSettings();
-    expect(opacity.value).toBe(100);
+    expect(opacity.value).toBe(50);
     opacity.value = 0;
     mode.value = 'custom';
     expect(visible()).toBe(false);
