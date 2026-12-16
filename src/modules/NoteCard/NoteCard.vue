@@ -440,6 +440,7 @@ onMounted(() => {
       dragging: store.draggedNoteId === note.id,
       'is-in-trash': note.isDeleted,
       'has-active-popover': hasActivePopover,
+      'show-header-actions-on-hover': uiStore.noteHeaderActionsMode === 'hover',
       'enable-hover-anim': store.enableHoverAnimation && !isFullScreen,
       'is-full-screen': isFullScreen,
       'is-immersive-full-screen': isFullScreen && isImmersiveFullScreen

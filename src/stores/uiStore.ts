@@ -24,6 +24,7 @@ import {
   SUPER_PANEL_DEFAULT_CATEGORY_SETTING,
   START_PAGE_MODE_SETTING,
   ENABLE_HOVER_ANIMATION_SETTING,
+  NOTE_HEADER_ACTIONS_MODE_SETTING,
   ENABLE_AUTO_COPY_SELECTION_SETTING,
   SHOW_NOTE_COUNT_SETTING,
   PREFIX_TAG_WITH_HASH_SETTING,
@@ -264,6 +265,8 @@ export const useUiStore = defineStore('uiStore', () => {
     startPageMode.value = settingRepository.set(START_PAGE_MODE_SETTING, val);
   };
 
+  const noteHeaderActionsMode = ref(settingRepository.get(NOTE_HEADER_ACTIONS_MODE_SETTING));
+
   const enableHoverAnimation = ref(settingRepository.get(ENABLE_HOVER_ANIMATION_SETTING));
 
   const setEnableHoverAnimation = (val: boolean) => {
@@ -365,6 +368,7 @@ export const useUiStore = defineStore('uiStore', () => {
     ctrlDoubleClickNoteAction.value = settingRepository.get(CTRL_DOUBLE_CLICK_NOTE_ACTION_SETTING);
     superPanelDefaultCategory.value = settingRepository.get(SUPER_PANEL_DEFAULT_CATEGORY_SETTING);
     startPageMode.value = settingRepository.get(START_PAGE_MODE_SETTING);
+    noteHeaderActionsMode.value = settingRepository.get(NOTE_HEADER_ACTIONS_MODE_SETTING);
     enableHoverAnimation.value = settingRepository.get(ENABLE_HOVER_ANIMATION_SETTING);
     enableAutoCopySelection.value = settingRepository.get(ENABLE_AUTO_COPY_SELECTION_SETTING);
     showNoteCount.value = settingRepository.get(SHOW_NOTE_COUNT_SETTING);
@@ -434,6 +438,9 @@ export const useUiStore = defineStore('uiStore', () => {
         break;
       case 'startPageMode':
         setStartPageMode(val as 'last' | 'default');
+        break;
+      case NOTE_HEADER_ACTIONS_MODE_SETTING.key:
+        noteHeaderActionsMode.value = settingRepository.set(NOTE_HEADER_ACTIONS_MODE_SETTING, val);
         break;
       case 'enableHoverAnimation':
         setEnableHoverAnimation(Boolean(val));
@@ -513,6 +520,7 @@ export const useUiStore = defineStore('uiStore', () => {
     noteMaxHeight,
     setNoteMaxHeight,
     enableHoverAnimation,
+    noteHeaderActionsMode,
     setEnableHoverAnimation,
     enableAutoCopySelection,
     setEnableAutoCopySelection,

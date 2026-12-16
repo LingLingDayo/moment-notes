@@ -5,7 +5,11 @@ import { SETTINGS_SCHEMA, type SliderProps } from './settingsConfig';
 import { useStickyNotesStore } from '@stores/stickyNotes';
 import { useUiStore } from '@stores/uiStore';
 import { storage } from '@utils/storage';
-import { DETACHED_EDGE_DOCKING_SETTING, ENABLE_AUTO_COPY_SELECTION_SETTING } from '../../domain/settings/AppSettingRegistry';
+import {
+  DETACHED_EDGE_DOCKING_SETTING,
+  ENABLE_AUTO_COPY_SELECTION_SETTING,
+  NOTE_HEADER_ACTIONS_MODE_SETTING
+} from '../../domain/settings/AppSettingRegistry';
 import {
   DOUBLE_CLICK_NOTE_ACTIONS,
   CTRL_DOUBLE_CLICK_NOTE_ACTION_SETTING
@@ -142,6 +146,33 @@ describe('useSettings 设置项双向绑定 Hook', () => {
     useUiStore().loadSettings();
     expect(opacity.value).toBe(0);
     expect(imageOpacity.value).toBe(63);
+  });
+
+  it('便签左上角操作栏默认始终显示，可从外观页切换并保存悬停显示', () => {
+    const { getSettingValue } = useSettings();
+    const { key, storageKey } = NOTE_HEADER_ACTIONS_MODE_SETTING;
+    const appearance = SETTINGS_SCHEMA.find(group => group.id === 'appearance');
+    const item = appearance?.items.find(option => option.key === key);
+    expect(item).toMatchObject({
+      type: 'radio',
+      label: '便签左上角操作栏',
+      default: 'always',
+      options: [
+        { label: '始终显示', value: 'always' },
+        { label: '悬停时显示', value: 'hover' }
+      ]
+    });
+
+    const mode = getSettingValue(key);
+    expect(mode.value).toBe('always');
+    try {
+      mode.value = 'hover';
+      expect(storage.getItem(storageKey)).toBe('hover');
+      setActivePinia(createPinia());
+      expect(useUiStore().noteHeaderActionsMode).toBe('hover');
+    } finally {
+      storage.removeItem(storageKey);
+    }
   });
 
   it('背景图片透明度可从外观页读写到设置仓储', () => {

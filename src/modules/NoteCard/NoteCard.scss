@@ -45,6 +45,14 @@
     --card-tag-hover-color: var(--card-btn-hover-color-dark);
   }
 
+  @media (hover: hover) {
+    // 保留键盘焦点路径，让 Tab 聚焦按钮时也能显示。
+    &.show-header-actions-on-hover:not(:hover):not(:focus-within) :deep(.header-left-actions) {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
   &:hover {
     :deep(.edit-trigger-btn) {
       opacity: 1;

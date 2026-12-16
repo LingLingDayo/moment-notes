@@ -33,6 +33,7 @@ export const getCurrentSettings = (
     superPanelDefaultCategory: uiStore.superPanelDefaultCategory,
     startPageMode: uiStore.startPageMode,
     enableHoverAnimation: uiStore.enableHoverAnimation,
+    noteHeaderActionsMode: uiStore.noteHeaderActionsMode,
     enableAutoCopySelection: uiStore.enableAutoCopySelection,
     showNoteCount: uiStore.showNoteCount,
     prefixTagWithHash: uiStore.prefixTagWithHash,

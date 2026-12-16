@@ -32,6 +32,8 @@ const shortcutStore = useShortcutStore();
 const store = useStickyNotesStore();
 
 const isPreviewActive = computed(() => store.previewNoteId === props.note.id);
+const pinLabel = computed(() => props.isPinned ? '取消置顶' : '置顶便签');
+const previewLabel = computed(() => isPreviewActive.value ? '收起全屏' : '全屏显示便签');
 const isFullScreenMode = computed(() => !!props.isFullScreen);
 const isDetachedWindow = isDetachedNoteWindow();
 
@@ -84,7 +86,8 @@ const handleKeyDown = (e: KeyboardEvent) => {
       v-if="canPin"
       class="pin-btn"
       :class="{ active: isPinned }"
-      :data-tooltip="isPinned ? '取消置顶' : '置顶便签'"
+      :aria-label="pinLabel"
+      :data-tooltip="pinLabel"
       @click.stop="emit('toggle-pin')"
     >
       <Pin class="pin-icon" />
@@ -104,7 +107,8 @@ const handleKeyDown = (e: KeyboardEvent) => {
     <button
       class="preview-btn"
       :class="{ active: isPreviewActive }"
-      :data-tooltip="isPreviewActive ? '收起全屏' : '全屏显示便签'"
+      :aria-label="previewLabel"
+      :data-tooltip="previewLabel"
       @click.stop="emit('toggle-preview')"
     >
       <Minimize2 v-if="isPreviewActive" class="preview-icon" />
@@ -162,7 +166,7 @@ const handleKeyDown = (e: KeyboardEvent) => {
   align-items: center;
   gap: 9px;
   z-index: 2;
-  transition: left 0.2s ease, gap 0.2s ease;
+  transition: left 0.2s ease, gap 0.2s ease, opacity $transition-fast;
 
   &.is-full-screen {
     left: 24px;
@@ -204,6 +208,10 @@ const handleKeyDown = (e: KeyboardEvent) => {
       width: 13px;
       height: 13px;
       transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    &:focus-visible {
+      box-shadow: 0 0 0 2px var(--accent-color);
     }
 
     &:hover {

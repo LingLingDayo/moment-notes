@@ -37,3 +37,12 @@ export const BACKGROUND_OPACITY_SETTING: SettingDefinition<'backgroundOpacity', 
   defaultValue: 28,
   codec: numberSettingCodec({ min: 0, max: 100, integer: true })
 };
+
+export type NoteHeaderActionsMode = 'always' | 'hover';
+
+export const NOTE_HEADER_ACTIONS_MODE_SETTING: SettingDefinition<'noteHeaderActionsMode', NoteHeaderActionsMode> = {
+  key: 'noteHeaderActionsMode',
+  storageKey: 'sticky_notes_note_header_actions_mode',
+  defaultValue: 'always',
+  codec: enumSettingCodec(['always', 'hover'] as const)
+};

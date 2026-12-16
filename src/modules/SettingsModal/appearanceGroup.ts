@@ -5,7 +5,8 @@ import {
   BACKGROUND_PALETTE_SETTING,
   BACKGROUND_MODE_SETTING,
   BACKGROUND_OPACITY_SETTING,
-  GRADIENT_OPACITY_SETTING
+  GRADIENT_OPACITY_SETTING,
+  NOTE_HEADER_ACTIONS_MODE_SETTING
 } from '../../domain/settings/AppSettingRegistry';
 import type { SettingGroup } from './settingsConfig';
 import BackgroundImageSetting from './BackgroundImageSetting.vue';
@@ -148,6 +149,17 @@ export const APPEARANCE_SETTINGS_GROUP: SettingGroup = {
       default: 300,
       controlWidth: '280px',
       props: { min: 150, max: 600, step: 5 }
+    },
+    {
+      key: NOTE_HEADER_ACTIONS_MODE_SETTING.key,
+      label: '便签左上角操作栏',
+      type: 'radio',
+      desc: '控制便签左上角的置顶、独立窗口和全屏按钮何时显示。',
+      default: NOTE_HEADER_ACTIONS_MODE_SETTING.defaultValue,
+      options: [
+        { label: '始终显示', value: 'always' },
+        { label: '悬停时显示', value: 'hover' }
+      ]
     },
     {
       key: 'enableHoverAnimation',

@@ -30,6 +30,18 @@ describe('settingsHelper', () => {
     expect(setSetting).toHaveBeenCalledTimes(1);
   });
 
+  it('导出和恢复便签左上角操作栏偏好，仅接受已注册的选项', () => {
+    const settings = getCurrentSettings({ noteHeaderActionsMode: 'hover' }, {}, { shortcuts: [] }, {});
+    expect(settings.noteHeaderActionsMode).toBe('hover');
+    const setSetting = vi.fn();
+    applySettings({ noteHeaderActionsMode: settings.noteHeaderActionsMode }, { setSetting }, {}, {}, {});
+    expect(setSetting).toHaveBeenCalledWith('noteHeaderActionsMode', 'hover');
+
+    setSetting.mockClear();
+    applySettings({ noteHeaderActionsMode: 'never' } as unknown as AppSettings, { setSetting }, {}, {}, {});
+    expect(setSetting).not.toHaveBeenCalled();
+  });
+
   it('应通过设置 Codec 应用合法的双击动作', () => {
     const setDoubleClickNoteAction = vi.fn();
 

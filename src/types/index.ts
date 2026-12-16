@@ -1,5 +1,6 @@
 import type { ExcludedAppRule } from '../domain/desktop/ExcludedApp';
 import type { GlobalTrigger } from '../domain/desktop/GlobalTrigger';
+import type { NoteHeaderActionsMode } from '../domain/settings/AppearanceSettings';
 import type { DoubleClickNoteAction } from '../domain/noteInteractions/DoubleClickNoteActionRegistry';
 
 export type { DoubleClickNoteAction } from '../domain/noteInteractions/DoubleClickNoteActionRegistry';
@@ -76,6 +77,7 @@ export interface AppSettings {
   superPanelDefaultCategory?: string;
   startPageMode?: 'last' | 'default';
   enableHoverAnimation?: boolean;
+  noteHeaderActionsMode?: NoteHeaderActionsMode;
   enableAutoCopySelection?: boolean;
   showNoteCount?: boolean;
   prefixTagWithHash?: boolean;
