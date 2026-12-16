@@ -9,6 +9,7 @@ import { useNoteImageUpload } from '@utils/useNoteImageUpload';
 import type { MarkdownOutlineItem } from '../../domain/markdown/markdownOutline';
 import MarkdownRenderer from './MarkdownRenderer.vue';
 import MarkdownOutlinePanel from './MarkdownOutlinePanel.vue';
+import { fitEditorTextarea } from './noteEditorScroll';
 import { useMarkdownOutline } from './useMarkdownOutline';
 
 const OUTLINE_DOCK_MIN_WIDTH = 640;
@@ -117,13 +118,18 @@ const copyTag = async (tag: string) => {
   }
 };
 
-// 自适应调整输入框高度
 const adjustTextareaHeight = () => {
-  const el = contentInputRef.value;
-  if (!el) return;
-  el.style.height = 'auto';
-  el.style.height = `${el.scrollHeight}px`;
+  if (contentInputRef.value && editorScrollRef.value) {
+    fitEditorTextarea(contentInputRef.value, editorScrollRef.value);
+  }
 };
+
+watch(editorScrollRef, (editor, _, onCleanup) => {
+  if (!editor || typeof ResizeObserver === 'undefined') return;
+  const observer = new ResizeObserver(adjustTextareaHeight);
+  observer.observe(editor);
+  onCleanup(() => observer.disconnect());
+});
 
 const handleTextareaInput = () => {
   adjustTextareaHeight();
@@ -143,7 +149,7 @@ const {
   note: computed(() => props.note),
   showToast: (msg, type) => store.showToast(msg, type),
   setNoteType: type => store.updateNote(props.note.id, { type }),
-  onContentChange: () => adjustTextareaHeight()
+  onContentChange: () => nextTick(adjustTextareaHeight)
 });
 
 // 提取的标签溢出测量 Hook
