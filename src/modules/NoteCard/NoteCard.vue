@@ -187,8 +187,7 @@ const handleTogglePreview = () => {
 
 const selectionAutoCopy = createSelectionAutoCopy({
   getContainer: () => cardRef.value,
-  isEnabled: () => store.enableAutoCopySelection && !isEditing.value && !props.note.isDeleted,
-  onCopied: () => store.updateNoteLastUsed(props.note.id)
+  isEnabled: () => store.enableAutoCopySelection && !isEditing.value && !props.note.isDeleted
 });
 
 const handleSelectionChange = selectionAutoCopy.handleSelectionChange;

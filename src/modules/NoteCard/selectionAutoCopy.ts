@@ -14,7 +14,6 @@ export const DOUBLE_CLICK_SUPPRESS_MS = 350;
 export interface SelectionAutoCopyOptions {
   getContainer: () => HTMLElement | null;
   isEnabled: () => boolean;
-  onCopied: () => void;
 }
 
 export interface SelectionAutoCopy {
@@ -82,7 +81,6 @@ export const createSelectionAutoCopy = (
       lastCopiedText = currentText;
       try {
         await copyTextToClipboard(currentText);
-        options.onCopied();
       } catch (err) {
         console.error('Auto copy failed:', err);
       }

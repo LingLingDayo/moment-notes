@@ -25,7 +25,6 @@ describe('selectionAutoCopy 划词自动复制时序单测', () => {
   const removeAllRanges = vi.fn<() => void>(() => {
     selectedText = '';
   });
-  const onCopied = vi.fn<() => void>();
   let enabled = true;
   let controller: ReturnType<typeof createSelectionAutoCopy>;
 
@@ -51,8 +50,7 @@ describe('selectionAutoCopy 划词自动复制时序单测', () => {
 
     controller = createSelectionAutoCopy({
       getContainer: () => container,
-      isEnabled: () => enabled,
-      onCopied
+      isEnabled: () => enabled
     });
   });
 
@@ -69,7 +67,6 @@ describe('selectionAutoCopy 划词自动复制时序单测', () => {
     await vi.advanceTimersByTimeAsync(SELECTION_AUTO_COPY_DEBOUNCE_MS);
 
     expect(copyMock).toHaveBeenCalledWith('选中的词');
-    expect(onCopied).toHaveBeenCalledOnce();
   });
 
   it('双击整篇粘贴时应撤销挂起的划词复制并清除卡片内的双击选区', async () => {
@@ -171,6 +168,11 @@ describe('NoteCard 双击动作链路回归护栏', () => {
     expect(source).toContain('resolveNoteDoubleClickAction(event,');
     expect(source).toContain('defaultAction: uiStore.doubleClickNoteAction');
     expect(source).toContain('ctrlAction: uiStore.ctrlDoubleClickNoteAction');
+  });
+
+  it('划词自动复制不应触发便签使用时间或使用次数更新', () => {
+    expect(source).not.toContain('updateNoteLastUsed');
+    expect(source).not.toContain('onCopied');
   });
 
   it('卡片交互逻辑已抽离且组件仍严格守住 600 行红线', () => {
