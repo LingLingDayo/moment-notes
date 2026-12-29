@@ -336,7 +336,7 @@ onUnmounted(() => {
 
   &.is-entered {
     opacity: 1;
-    transform: scale(1);
+    transform: none;
   }
 
   // Win10 DWM 会裁掉无边框分层窗客户区右/下 1px，边框让出该像素；最大化已无边框，保持铺满
@@ -374,9 +374,11 @@ onUnmounted(() => {
 
 .window-drag-region {
   position: absolute;
-  inset: 0 160px auto 0;
-  height: 42px;
+  inset: 0 0 auto 0;
+  height: 48px;
   z-index: 120;
+  user-select: none;
+  -webkit-user-select: none;
   -webkit-app-region: drag;
 }
 
@@ -388,7 +390,6 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  -webkit-app-region: no-drag;
 }
 
 .window-control {
@@ -402,6 +403,7 @@ onUnmounted(() => {
   background: var(--detached-note-border);
   color: var(--detached-note-text);
   box-shadow: var(--shadow-sm);
+  -webkit-app-region: no-drag;
   transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s, color 0.2s;
 
   .dark-theme & {
@@ -485,7 +487,7 @@ onUnmounted(() => {
 }
 
 .note-window-content :deep(.absolute-edit-btn) {
-  top: 46px;
+  top: 48px;
 }
 
 .note-missing-state {
