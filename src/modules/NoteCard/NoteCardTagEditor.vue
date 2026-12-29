@@ -1,10 +1,16 @@
 <script lang="ts" setup>
-import { ref, computed } from 'vue';
+import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue';
 import { X, ChevronDown, Check } from '@lucide/vue';
 import { useStickyNotesStore } from '@stores/stickyNotes';
 import { useShortcutStore } from '@stores/shortcutStore';
 import { reorderTagList } from '@stores/stickyNotesAlgorithms';
 import { hideTooltip } from '@utils/tooltip';
+import {
+  resolveTagDropdownLayout,
+  resolveVerticalBoundaryRect,
+  TAG_DROPDOWN_MAX_HEIGHT,
+  type TagDropdownPlacement
+} from './tagDropdownPlacement';
 
 const tags = defineModel<string[]>('tags', { default: () => [] });
 
@@ -15,8 +21,12 @@ const emit = defineEmits<{
 
 const newTagInput = ref('');
 const showDropdown = ref(false);
+const dropdownPlacement = ref<TagDropdownPlacement>('bottom');
+const dropdownMaxHeight = ref(TAG_DROPDOWN_MAX_HEIGHT);
 const inputRef = ref<HTMLInputElement | null>(null);
 const editorRef = ref<HTMLElement | null>(null);
+const triggerRef = ref<HTMLElement | null>(null);
+const dropdownRef = ref<HTMLElement | null>(null);
 const draggedTag = ref<string | null>(null);
 
 const store = useStickyNotesStore();
@@ -51,6 +61,59 @@ const removeTag = (index: number) => {
   hideTooltip();
   tags.value.splice(index, 1);
 };
+
+const updateDropdownLayout = () => {
+  const triggerEl = triggerRef.value;
+  if (!triggerEl || typeof triggerEl.getBoundingClientRect !== 'function') return;
+
+  const triggerRect = triggerEl.getBoundingClientRect();
+  const boundaryRect = resolveVerticalBoundaryRect(triggerEl);
+  const layout = resolveTagDropdownLayout({ triggerRect, boundaryRect });
+  dropdownPlacement.value = layout.placement;
+  dropdownMaxHeight.value = layout.maxHeight;
+};
+
+const handleViewportResize = () => {
+  if (showDropdown.value) updateDropdownLayout();
+};
+
+const handleViewportScroll = (event: Event) => {
+  if (!showDropdown.value) return;
+  const target = event.target as Node | null;
+  if (target && dropdownRef.value && dropdownRef.value.contains(target)) return;
+  updateDropdownLayout();
+};
+
+const detachDropdownListeners = () => {
+  if (typeof window === 'undefined') return;
+  window.removeEventListener('resize', handleViewportResize);
+  window.removeEventListener('scroll', handleViewportScroll, true);
+};
+
+watch(showDropdown, isOpen => {
+  if (isOpen) {
+    updateDropdownLayout();
+    if (typeof window !== 'undefined') {
+      window.addEventListener('resize', handleViewportResize);
+      window.addEventListener('scroll', handleViewportScroll, true);
+    }
+  } else {
+    detachDropdownListeners();
+  }
+});
+
+watch(
+  () => tags.value.length,
+  () => {
+    if (showDropdown.value) {
+      void nextTick(updateDropdownLayout);
+    }
+  }
+);
+
+onBeforeUnmount(() => {
+  detachDropdownListeners();
+});
 
 const toggleDropdown = () => {
   showDropdown.value = !showDropdown.value;
@@ -254,6 +317,7 @@ defineExpose({
     </TransitionGroup>
 
     <div
+      ref="triggerRef"
       class="tag-input-wrapper"
       @dragover.stop.prevent="handleInputDragOver"
       @drop.stop.prevent="handleTagDragEnd"
@@ -279,7 +343,14 @@ defineExpose({
       </button>
 
       <Transition name="tag-dropdown-fade">
-        <div v-if="showDropdown" class="tags-dropdown" @mousedown.prevent>
+        <div
+          v-if="showDropdown"
+          ref="dropdownRef"
+          class="tags-dropdown"
+          :class="`placement-${dropdownPlacement}`"
+          :style="{ maxHeight: `${dropdownMaxHeight}px` }"
+          @mousedown.prevent
+        >
           <div v-if="allExistingTags.length === 0" class="dropdown-item empty">
             暂无已有标签
           </div>
