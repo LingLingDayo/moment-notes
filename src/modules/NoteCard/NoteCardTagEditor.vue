@@ -3,7 +3,7 @@ import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue';
 import { X, ChevronDown, Check } from '@lucide/vue';
 import { useStickyNotesStore } from '@stores/stickyNotes';
 import { useShortcutStore } from '@stores/shortcutStore';
-import { reorderTagList } from '@stores/stickyNotesAlgorithms';
+import { collectCategoryTags, reorderTagList } from '@stores/stickyNotesAlgorithms';
 import { hideTooltip } from '@utils/tooltip';
 import {
   resolveTagDropdownLayout,
@@ -11,6 +11,10 @@ import {
   TAG_DROPDOWN_MAX_HEIGHT,
   type TagDropdownPlacement
 } from './tagDropdownPlacement';
+
+const props = defineProps<{
+  categoryId: string;
+}>();
 
 const tags = defineModel<string[]>('tags', { default: () => [] });
 
@@ -32,20 +36,10 @@ const draggedTag = ref<string | null>(null);
 const store = useStickyNotesStore();
 const shortcutStore = useShortcutStore();
 
-// 获取所有已存在的标签
-const allExistingTags = computed(() => {
-  const tagsSet = new Set<string>();
-  store.allNotes.forEach(note => {
-    if (note.tags) {
-      note.tags.forEach(tag => {
-        if (tag.trim()) {
-          tagsSet.add(tag.trim());
-        }
-      });
-    }
-  });
-  return Array.from(tagsSet).sort((a, b) => a.localeCompare(b, 'zh'));
-});
+// 仅收集当前便签所属分组内已存在的标签（不含已删除便签）
+const groupExistingTags = computed(() =>
+  collectCategoryTags(store.allNotes, props.categoryId)
+);
 
 const addTag = () => {
   const tag = newTagInput.value.trim();
@@ -351,11 +345,11 @@ defineExpose({
           :style="{ maxHeight: `${dropdownMaxHeight}px` }"
           @mousedown.prevent
         >
-          <div v-if="allExistingTags.length === 0" class="dropdown-item empty">
-            暂无已有标签
+          <div v-if="groupExistingTags.length === 0" class="dropdown-item empty">
+            当前分组暂无标签
           </div>
           <div
-            v-for="tag in allExistingTags"
+            v-for="tag in groupExistingTags"
             v-else
             :key="tag"
             class="dropdown-item"

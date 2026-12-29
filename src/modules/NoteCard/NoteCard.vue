@@ -500,6 +500,7 @@ onMounted(() => {
       v-if="isEditing"
       ref="tagEditorRef"
       v-model:tags="editTags"
+      :category-id="note.categoryId"
       @save-edit="saveEdit"
       @cancel-edit="cancelEdit"
     />

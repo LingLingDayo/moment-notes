@@ -246,6 +246,34 @@ export function normalizeCategoryOrder(
 }
 
 /**
+ * 收集指定分组内所有未删除便签存在的去重标签，并按中文拼音字典序排列。
+ * 仅统计直属该分组（note.categoryId 严格匹配）的便签标签。
+ */
+export function collectCategoryTags(notes: Note[], categoryId: string): string[] {
+  if (!Array.isArray(notes) || isSystemCategoryId(categoryId)) {
+    return [];
+  }
+
+  const targetCategoryId = categoryId || 'uncategorized';
+  const tagsSet = new Set<string>();
+
+  for (const note of notes) {
+    if (note.isDeleted === true) continue;
+    const noteCategoryId = note.categoryId || 'uncategorized';
+    if (noteCategoryId !== targetCategoryId || !Array.isArray(note.tags)) continue;
+
+    for (const tag of note.tags) {
+      const trimmed = tag.trim();
+      if (trimmed) {
+        tagsSet.add(trimmed);
+      }
+    }
+  }
+
+  return Array.from(tagsSet).sort((a, b) => ZH_COLLATOR.compare(a, b));
+}
+
+/**
  * 调整标签列表中指定标签的顺序（从 fromTag 移动到 toTag 所在位置）
  */
 export function reorderTagList(tags: string[], fromTag: string, toTag: string): string[] {

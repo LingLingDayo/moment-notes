@@ -6,7 +6,8 @@ import {
   normalizeCategoryOrder,
   reorderTagList,
   canPinNoteInCategory,
-  isNotePinnedInCategory
+  isNotePinnedInCategory,
+  collectCategoryTags
 } from './noteAlgorithms';
 import type { Note } from '../../types';
 
@@ -91,5 +92,24 @@ describe('domain/notes/noteAlgorithms 领域层纯算法单测', () => {
     expect(sortNotes(notes, 'date', 'desc', 'recent').map(n => n.id)).toEqual(['1', '3', '2']);
     // 在父分组(或无关分组 cat-parent)中，子分组置顶便签也不置顶
     expect(sortNotes(notes, 'date', 'desc', 'cat-parent').map(n => n.id)).toEqual(['1', '3', '2']);
+  });
+
+  it('collectCategoryTags 仅收集直属指定分组且未删除便签的去重标签', () => {
+    const notes = [
+      createMockNote({ id: '1', categoryId: 'cat-a', tags: [' 工作 ', '会议', ''] }),
+      createMockNote({ id: '2', categoryId: 'cat-a', tags: ['会议', '复盘'] }),
+      createMockNote({ id: '3', categoryId: 'cat-a', isDeleted: true, tags: ['已删除标签'] }),
+      createMockNote({ id: '4', categoryId: 'cat-b', tags: ['其他分组'] }),
+      createMockNote({ id: '5', categoryId: 'uncategorized', tags: ['未分类标签'] }),
+      createMockNote({ id: '6', categoryId: '', tags: ['历史空分组标签'] })
+    ];
+
+    expect(collectCategoryTags(notes, 'cat-a')).toEqual(['复盘', '工作', '会议']);
+    expect(collectCategoryTags(notes, 'cat-b')).toEqual(['其他分组']);
+    expect(collectCategoryTags(notes, 'uncategorized')).toEqual(['历史空分组标签', '未分类标签']);
+    expect(collectCategoryTags(notes, '')).toEqual(['历史空分组标签', '未分类标签']);
+    expect(collectCategoryTags(notes, 'all')).toEqual([]);
+    expect(collectCategoryTags(notes, 'recent')).toEqual([]);
+    expect(collectCategoryTags(notes, 'trash')).toEqual([]);
   });
 });
